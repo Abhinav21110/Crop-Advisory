@@ -36,6 +36,8 @@ Vite serves the frontend on port `8080` and proxies `/api` to Flask on port `500
 
 The guest API exposes `GET /api/workspace`, `POST /api/workspace/sample`, `POST /api/observations`, and `GET /api/workspace/weather`. Flask also exposes `GET /health` for a startup check.
 
+The wheat checklist runs entirely in the browser. It compares five visible symptoms against three reference patterns and returns either one possible match or **Unsure**. It needs no model or API key. Matches are observation prompts, not confirmed diagnoses. The guest workspace uses a browser cookie rather than an account, so clearing cookies loses access to its saved notes.
+
 Weather is provided by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This demo uses its [non-commercial forecast API](https://open-meteo.com/en/terms).
 
 ## Run locally
@@ -81,6 +83,8 @@ npm test
 npm run build
 .venv/bin/python -m unittest discover -s backend/tests -v
 ```
+
+The [local guest-demo test report](docs/LOCAL_QA.md) covers mobile and desktop browser checks, keyboard navigation, journal persistence, disease-checker outcomes, and weather failure recovery. The app is currently intended to run locally with both Vite and Flask.
 
 ## Project notes
 

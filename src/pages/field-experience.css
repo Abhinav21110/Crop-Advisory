@@ -407,6 +407,7 @@
   line-height: 1;
 }
 .weather-meta {
+  margin-top: 10px;
   align-items: flex-start;
   flex-wrap: wrap;
   color: var(--muted);
