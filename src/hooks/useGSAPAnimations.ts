@@ -247,7 +247,7 @@ export const useGSAPAnimations = () => {
   // Optimized scroll-triggered animation
   const scrollTriggerAnimation = useCallback((
     element: RefObject<HTMLElement>,
-    animationProps: any,
+    animationProps: gsap.TweenVars,
     options: AnimationOptions = {}
   ) => {
     const { duration = 1, ease = "power2.out", force3D = true } = options;

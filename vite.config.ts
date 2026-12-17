@@ -32,7 +32,7 @@ export default defineConfig({
           'auth': [
             './src/pages/Login.tsx',
             './src/pages/SignUp.tsx',
-            './src/components/AccountSettings.tsx',
+            './src/pages/AccountSettings.tsx',
             './src/contexts/AuthContext.tsx'
           ]
         }

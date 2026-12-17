@@ -39,10 +39,10 @@ Crop comparison, model-backed predictions, chat, and marketplace work can be rev
 
 ### 1. Stabilize the foundation
 
-- [ ] Repair the production bundle and verify the root and GitHub Pages builds. Verify a lazy-loaded route in a real browser.
-- [ ] Clear ESLint failures without disabling checks. Keep the fixes limited to lint and setup concerns.
-- [ ] Document frontend and Flask startup from the repository root using reproducible installs. Verify frontend startup and Flask health without any private keys or model files.
-- [ ] Add pull request and main-branch CI for lint, production build, and a model-free Flask health smoke check.
+- [x] Repair the production bundle and verify the root and GitHub Pages builds. Verify a lazy-loaded route in a real browser.
+- [x] Clear ESLint failures without disabling checks. Keep the fixes limited to lint and setup concerns.
+- [x] Document frontend and Flask startup from the repository root using reproducible installs. Verify frontend startup and Flask health without any private keys or model files.
+- [x] Add pull request and main-branch CI for lint, production build, and a model-free Flask health smoke check.
 
 ### 2. Ship the sample field workflow
 

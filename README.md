@@ -1,4 +1,4 @@
-# CropCare - Smart Farming Platform
+# Crop Advisory
 
 A comprehensive farming platform providing crop advisory, soil health monitoring, weather insights, and market price information.
 
@@ -22,12 +22,12 @@ A comprehensive farming platform providing crop advisory, soil health monitoring
 - **AI Integration**: Google Gemini API
 - **Deployment**: GitHub Pages
 
-## Getting Started
+## Local development
 
 ### Prerequisites
 
-- Node.js 18+ 
-- npm or yarn
+- Node.js 26 and npm
+- Python 3.12 for the Flask API
 
 ### Installation
 
@@ -37,25 +37,37 @@ git clone https://github.com/abhinav21110/Crop-Advisory.git
 cd Crop-Advisory
 ```
 
-2. Install dependencies:
+2. Install frontend dependencies from the repository root.
 ```bash
-npm install
+npm ci
 ```
 
-3. Create a `.env` file in the root directory:
-```env
-VITE_GEMINI_API_KEY=your_gemini_api_key_here
-VITE_WEATHER_API_KEY=your_weather_api_key_here
+3. In a second terminal, create and install the backend environment.
+```bash
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r backend/requirements.txt
 ```
 
-4. Start the development server:
+4. Start the frontend in the first terminal.
 ```bash
 npm run dev
 ```
 
-5. Open [http://localhost:8080](http://localhost:8080) in your browser.
+5. Start Flask in the second terminal, from the repository root.
+```bash
+python backend/app.py
+```
+
+Open [http://localhost:8080](http://localhost:8080). Flask listens on [http://localhost:5000](http://localhost:5000), and its model-free health endpoint is [http://localhost:5000/health](http://localhost:5000/health).
+
+Check the API from the repository root with `curl -fsS http://localhost:5000/health`; it should return `"success": true` and `"model_loaded": false` without private keys or model files.
+
+The health endpoint reports a successful API startup without model files. Prediction routes need `Models/crop_model.pkl` and any matching scaler file; model files are excluded from Git. Gemini chatbot access is optional and can use `VITE_GEMINI_API_KEY` in a root `.env` file; restart Vite after changing it.
 
 ## Building for Production
+
+Run `npm run lint` to check the frontend before building.
 
 ### Local Build
 ```bash
@@ -112,12 +124,13 @@ src/
 └── assets/            # Images and static assets
 ```
 
-## Environment Variables
+## Optional environment variables
 
 | Variable | Description | Required |
 |----------|-------------|----------|
-| `VITE_GEMINI_API_KEY` | Google Gemini API key for AI chatbot | Yes |
-| `VITE_WEATHER_API_KEY` | Weather API key for weather data | Yes |
+| `VITE_GEMINI_API_KEY` | Google Gemini API key for AI chatbot | No |
+
+For project direction and planned work, see [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md).
 
 ## Contributing
 

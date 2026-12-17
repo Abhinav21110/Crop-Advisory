@@ -1,0 +1,55 @@
+name: Verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Lint frontend
+        run: npm run lint
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Build GitHub Pages bundle
+        run: npm run build:gh-pages
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install backend dependencies
+        run: python -m pip install -r backend/requirements.txt
+
+      - name: Check model-free Flask health
+        run: |
+          python - <<'PY'
+          from backend.app import app
+
+          response = app.test_client().get("/health")
+          payload = response.get_json()
+          assert response.status_code == 200, response.status_code
+          assert payload["success"] is True, payload
+          assert payload["model_loaded"] is False, payload
+          print(payload)
+          PY
