@@ -15,6 +15,27 @@
 .field-app * {
   box-sizing: border-box;
 }
+.skip-link {
+  position: absolute;
+  z-index: 10;
+  top: 8px;
+  left: 8px;
+  padding: 10px 14px;
+  color: white;
+  background: var(--farm-deep);
+  transform: translateY(-160%);
+}
+.skip-link:focus {
+  transform: translateY(0);
+}
+.field-app :focus-visible {
+  outline: 3px solid #789d67;
+  outline-offset: 3px;
+}
+.field-app main:focus {
+  outline: 3px solid #789d67;
+  outline-offset: 4px;
+}
 .field-header {
   height: 76px;
   padding: 0 max(24px, calc((100vw - 1160px) / 2));
@@ -130,6 +151,10 @@
   opacity: 0.62;
   cursor: wait;
 }
+.field-button[aria-disabled="true"] {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
 .field-button:focus-visible,
 .text-button:focus-visible,
 .field-app a:focus-visible,
@@ -151,7 +176,7 @@
 }
 .today-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.07fr) minmax(330px, 0.93fr);
+  grid-template-columns: minmax(0, 1.07fr) minmax(0, 0.93fr);
   gap: 60px;
 }
 .today-primary,
@@ -270,6 +295,9 @@
   font-size: 13px;
   line-height: 1.35;
 }
+.weather-values > div {
+  min-width: 0;
+}
 .weather-values strong {
   color: var(--farm-deep);
   font-size: 25px;
@@ -324,6 +352,11 @@
   font-weight: 700;
   font-size: 17px;
   margin-bottom: 10px;
+}
+.form-help {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 .observation-form textarea {
   width: 100%;
@@ -466,7 +499,7 @@
     height: 31px;
   }
   .field-header nav {
-    gap: 19px;
+    gap: clamp(10px, 4vw, 19px);
   }
   .field-header nav a {
     font-size: 14px;
@@ -490,6 +523,7 @@
   }
   .field-main {
     padding: 38px 20px 56px;
+    min-width: 0;
   }
   .empty-screen {
     padding: 80px 20px 56px;
@@ -535,10 +569,10 @@
     max-width: none;
   }
   .weather-values {
-    gap: 10px;
+    gap: 16px;
   }
   .weather-values span {
-    max-width: 165px;
+    max-width: none;
   }
   .weather-state {
     align-items: flex-start;

@@ -56,9 +56,13 @@ Crop comparison, model-backed predictions, chat, and marketplace work can be rev
 - [x] Show a retryable weather status for provider failure or missing field location.
 - [x] Verify in a mobile browser that an observation saves and remains in the journal after reload while weather is unavailable.
 
-### 4. Polish and publish
+### 4. Polish the portfolio demo
 
-Test the workflow on mobile and desktop, verify keyboard navigation, deploy the guest demo, and add screenshots and an architecture summary to the README.
+- [x] Polish the guest flow at phone and desktop widths, with visible keyboard focus and predictable navigation.
+- [x] Verify opening the sample field, saving an observation, and finding it after reload on mobile and desktop.
+- [x] Document local setup and architecture and add real screenshots to the README.
+
+The portfolio release runs locally. Public hosting can be revisited separately.
 
 ## Release check
 

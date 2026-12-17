@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Leaf, MapPin, ArrowRight, Sprout } from "lucide-react";
@@ -165,9 +165,7 @@ function WeatherPanel() {
               <strong>{weather.data.temperatureC}°C</strong>
             </div>
             <div>
-              <span>
-                Peak chance of precipitation tomorrow · {formattedForecastDate}
-              </span>
+              <span>Peak precipitation chance · {formattedForecastDate}</span>
               <strong>{weather.data.precipitationChance}%</strong>
             </div>
           </div>
@@ -196,6 +194,16 @@ function WeatherPanel() {
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="field-app">
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+      >
+        Skip to content
+      </a>
       <header className="field-header">
         <Link to="/" className="field-brand">
           <span className="field-mark">
@@ -221,7 +229,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function EmptyField() {
+function EmptyField({ mainRef }: { mainRef: React.Ref<HTMLElement> }) {
   const client = useQueryClient();
   const openSample = useMutation({
     mutationFn: () =>
@@ -232,7 +240,7 @@ function EmptyField() {
     onSuccess: (data) => client.setQueryData(["workspace"], data),
   });
   return (
-    <main className="field-main empty-screen">
+    <main ref={mainRef} className="field-main empty-screen" id="main-content" tabIndex={-1}>
       <div className="empty-copy">
         <h1>Start with one field.</h1>
         <p className="lead">
@@ -240,6 +248,7 @@ function EmptyField() {
         </p>
         <button
           className="field-button"
+          type="button"
           onClick={() => openSample.mutate()}
           disabled={openSample.isPending}
         >
@@ -280,7 +289,7 @@ function FieldSummary({ field }: { field: Field }) {
   );
 }
 
-function Today({ workspace }: { workspace: Workspace }) {
+function Today({ workspace, mainRef }: { workspace: Workspace; mainRef: React.Ref<HTMLElement> }) {
   const [note, setNote] = useState("");
   const client = useQueryClient();
   const save = useMutation({
@@ -299,20 +308,24 @@ function Today({ workspace }: { workspace: Workspace }) {
               }
             : current,
         );
-      setNote("");
+      if (result) {
+        setNote((current) =>
+          current.trim() === result.observation.note ? "" : current,
+        );
+      }
     },
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (note.trim()) save.mutate(note.trim());
+    if (!save.isPending && note.trim()) save.mutate(note.trim());
   };
   const { field, observations } = workspace;
   return (
-    <main className="field-main today-screen">
+    <main ref={mainRef} className="field-main today-screen" id="main-content" tabIndex={-1}>
       <div className="today-intro">
         <h1>Today’s field check</h1>
         <p className="lead">
-          A place to check your crop and keep field notes.
+          Check soil moisture before watering, then record what you find.
         </p>
       </div>
       <div className="today-grid">
@@ -321,7 +334,7 @@ function Today({ workspace }: { workspace: Workspace }) {
           <section className="suggested-check">
             <p className="check-label">Suggested check</p>
             <h2>Check the soil before watering</h2>
-            <p className="reason">Check soil moisture before deciding whether to water.</p>
+            <p className="reason">Note which spots still feel damp before you water.</p>
             <WeatherPanel />
           </section>
         </div>
@@ -330,21 +343,24 @@ function Today({ workspace }: { workspace: Workspace }) {
             <label htmlFor="observation">Observation</label>
             <textarea
               id="observation"
+              aria-describedby="observation-help"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="What do you see in the field?"
               rows={4}
               required
               maxLength={600}
-              disabled={save.isPending}
             />
+            <p id="observation-help" className="form-help">Up to 600 characters.</p>
             <button
               className="field-button"
               type="submit"
-              disabled={!note.trim() || save.isPending}
+              aria-disabled={!note.trim() || save.isPending}
+              aria-busy={save.isPending}
             >
               {save.isPending ? "Saving…" : "Save observation"}
             </button>
+            {save.isPending && <p className="field-success" role="status">Saving observation…</p>}
             {save.isError && (
               <p role="alert" className="field-error">
                 {save.error.message}{" "}
@@ -397,13 +413,12 @@ function Today({ workspace }: { workspace: Workspace }) {
   );
 }
 
-function Fields({ workspace }: { workspace: Workspace }) {
+function Fields({ workspace, mainRef }: { workspace: Workspace; mainRef: React.Ref<HTMLElement> }) {
   const { field } = workspace;
   return (
-    <main className="field-main fields-screen">
-      <p className="eyebrow">Your workspace</p>
+    <main ref={mainRef} className="field-main fields-screen" id="main-content" tabIndex={-1}>
       <h1>Fields</h1>
-      <p className="lead">A clear view of the land you’re keeping an eye on.</p>
+      <p className="lead">Open {field.name} to see its latest check and notes.</p>
       <Link className="saved-field" to="/">
         <div className="saved-field-top">
           <Sprout size={22} aria-hidden="true" />
@@ -427,34 +442,46 @@ function Fields({ workspace }: { workspace: Workspace }) {
 
 export default function FieldExperience() {
   const query = useWorkspace();
-  const isFields = useLocation()
+  const location = useLocation();
+  const mainRef = useRef<HTMLElement | null>(null);
+  const priorWorkspace = useRef(query.data);
+  const priorPath = useRef(location.pathname);
+  const isFields = location
     .pathname.replace(/\/$/, "")
     .endsWith("/fields");
+  useEffect(() => {
+    const routeChanged = priorPath.current !== location.pathname;
+    const sampleOpened = priorWorkspace.current === null && Boolean(query.data);
+    priorPath.current = location.pathname;
+    priorWorkspace.current = query.data;
+    if (routeChanged || sampleOpened) mainRef.current?.focus();
+  }, [location.pathname, query.data]);
   return (
     <Shell>
       {query.isPending ? (
-        <main className="field-main state-screen">Loading your field…</main>
+        <main ref={mainRef} className="field-main state-screen" id="main-content" tabIndex={-1}>Loading your field…</main>
       ) : query.isError ? (
         <LoadError
           message={query.error.message}
           retry={() => query.refetch()}
+          mainRef={mainRef}
         />
       ) : query.data ? (
         isFields ? (
-          <Fields workspace={query.data} />
+          <Fields workspace={query.data} mainRef={mainRef} />
         ) : (
-          <Today workspace={query.data} />
+          <Today workspace={query.data} mainRef={mainRef} />
         )
       ) : (
-        <EmptyField />
+        <EmptyField mainRef={mainRef} />
       )}
     </Shell>
   );
 }
 
-function LoadError({ message, retry }: { message: string; retry: () => void }) {
+function LoadError({ message, retry, mainRef }: { message: string; retry: () => void; mainRef: React.Ref<HTMLElement> }) {
   return (
-    <main className="field-main state-screen">
+    <main ref={mainRef} className="field-main state-screen" id="main-content" tabIndex={-1}>
       <h1>Your field didn’t load.</h1>
       <p role="alert">{message}</p>
       <button className="field-button" onClick={retry}>
