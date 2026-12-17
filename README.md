@@ -2,6 +2,8 @@
 
 CropCare is a field journal for growers. Open the sample field, use the forecast to plan a field check, and save an observation. Reload **Today** or open the field from **Fields** to return to your journal. A guest session starts with its own workspace.
 
+**Check leaf symptoms** opens a five-item checklist for the sample wheat field. It shows a possible match for a distinctive pattern and **Unsure** for weak or mixed signs. Matching runs in the browser, and each possible match links to its reference. [SDSU Extension wheat rust guide](https://extension.sdstate.edu/stripe-rust-and-leaf-rust-developing-winter-wheat) · [University of California IPM powdery mildew guide](https://ipm.ucanr.edu/agriculture/small-grains/powdery-mildew/)
+
 ## Screenshots
 
 | Desktop | Mobile |
@@ -67,6 +69,7 @@ Run these from the repository root. The unittest command uses the virtual enviro
 
 ```bash
 npm run lint
+npm test
 npm run build
 .venv/bin/python -m unittest discover -s backend/tests -v
 ```

@@ -22,7 +22,7 @@ The daily field dashboard is the first release. It demonstrates responsive UI, s
 
 ### Small follow-up — disease identifier
 
-Add a short symptom checklist from a field for a small, curated set of crops. Ask the grower for the crop and visible signs, then show possible matches, why they match, and what to check next. Include an unsure result when the evidence is too weak. Use attributed reference material and describe results as possible matches. A photo can be attached to a field observation independently of the checklist. Keep the identifier small enough to demonstrate in one screen.
+The sample wheat field has a five-item checklist for visible leaf signs. A single distinctive pattern can suggest powdery mildew, stripe rust, or leaf rust, with the reason, a follow-up observation, and a reference link. The checklist returns **Unsure** for empty, general, or mixed signs. Matching runs locally in the browser.
 
 Crop comparison, model-backed predictions, chat, and marketplace work can be revisited separately after the core workflow ships.
 

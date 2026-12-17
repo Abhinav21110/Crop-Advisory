@@ -70,9 +70,11 @@ const App = () => {
                     <Route path="/login" element={<Login />} />
                     <Route path="/signup" element={<SignUp />} />
                     
-                    {/* Protected routes */}
+                    {/* Guest field experience */}
                     <Route path="/" element={<FieldExperience />} />
+                    <Route path="/disease-check" element={<FieldExperience />} />
                     <Route path="/fields/*" element={<FieldExperience />} />
+                    {/* Protected routes */}
                     <Route path="/dashboard" element={
                       <ProtectedRoute>
                         <Layout>

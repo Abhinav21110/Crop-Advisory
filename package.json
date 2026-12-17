@@ -9,6 +9,7 @@
     "build:gh-pages": "cross-env VITE_BASE=/Crop-Advisory/ vite build --mode production",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
+    "test": "node --test",
     "preview": "vite preview"
   },
   "dependencies": {

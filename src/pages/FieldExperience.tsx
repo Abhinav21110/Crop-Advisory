@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Leaf, MapPin, ArrowRight, Sprout } from "lucide-react";
+import WheatSymptomCheck from "./WheatSymptomCheck";
 import "./field-experience.css";
 
 type Field = {
@@ -331,6 +332,11 @@ function Today({ workspace, mainRef }: { workspace: Workspace; mainRef: React.Re
       <div className="today-grid">
         <div className="today-primary">
           <FieldSummary field={field} />
+          {field.crop.trim().toLowerCase() === "wheat" && (
+            <Link className="wheat-check-link" to="/disease-check">
+              Check leaf symptoms <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+          )}
           <section className="suggested-check">
             <p className="check-label">Suggested check</p>
             <h2>Check the soil before watering</h2>
@@ -449,6 +455,7 @@ export default function FieldExperience() {
   const isFields = location
     .pathname.replace(/\/$/, "")
     .endsWith("/fields");
+  const isDiseaseCheck = location.pathname.replace(/\/$/, "") === "/disease-check";
   useEffect(() => {
     const routeChanged = priorPath.current !== location.pathname;
     const sampleOpened = priorWorkspace.current === null && Boolean(query.data);
@@ -467,7 +474,17 @@ export default function FieldExperience() {
           mainRef={mainRef}
         />
       ) : query.data ? (
-        isFields ? (
+        isDiseaseCheck ? (
+          query.data.field.crop.trim().toLowerCase() === "wheat" ? (
+            <WheatSymptomCheck mainRef={mainRef} />
+          ) : (
+            <main ref={mainRef} className="field-main state-screen" id="main-content" tabIndex={-1}>
+              <h1>Leaf check unavailable</h1>
+              <p>This quick checklist is for wheat only.</p>
+              <Link className="wheat-back-link" to="/">Back to Today and journal</Link>
+            </main>
+          )
+        ) : isFields ? (
           <Fields workspace={query.data} mainRef={mainRef} />
         ) : (
           <Today workspace={query.data} mainRef={mainRef} />
