@@ -52,6 +52,8 @@ env/
 venv/
 .env
 .venv/
+/instance/field-workspace.sqlite3*
+/backend/instance/field-workspace.sqlite3*
 
 # Build outputs
 build/

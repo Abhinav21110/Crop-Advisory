@@ -14,6 +14,14 @@ app = Flask(__name__)
 FRONTEND_ORIGIN = os.getenv('FRONTEND_ORIGIN', 'http://localhost:8080')
 CORS(app, origins=[FRONTEND_ORIGIN]) 
 
+# Keep the anonymous sample workflow independent of the optional crop model.
+try:  # Support both ``python backend/app.py`` and ``from backend.app import app``.
+    from .workspace import register_workspace_routes
+except ImportError:
+    from workspace import register_workspace_routes
+
+register_workspace_routes(app)
+
 # --- Globals ---
 model_loaded = False
 crop_model = None

@@ -65,6 +65,12 @@ Check the API from the repository root with `curl -fsS http://localhost:5000/hea
 
 The health endpoint reports a successful API startup without model files. Prediction routes need `Models/crop_model.pkl` and any matching scaler file; model files are excluded from Git. Gemini chatbot access is optional and can use `VITE_GEMINI_API_KEY` in a root `.env` file; restart Vite after changing it.
 
+### Try the sample field
+
+On **Today**, choose **Open sample field**. Read the suggested check, enter an observation, and save it. Reload the page to see the same observation in the journal. **Fields** shows the field in this browser's guest workspace. A private window starts with a separate workspace.
+
+Vite forwards `/api` to Flask on port 5000. The field journal uses Flask and SQLite with an anonymous browser cookie. A hosted copy needs Flask available at the same origin under `/api`.
+
 ## Building for Production
 
 Run `npm run lint` to check the frontend before building.

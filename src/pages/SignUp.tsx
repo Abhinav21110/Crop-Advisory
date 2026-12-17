@@ -75,7 +75,7 @@ export default function SignUp() {
     });
     
     if (success) {
-      navigate('/');
+      navigate('/dashboard');
     } else {
       setError('An account with this email already exists');
     }

@@ -46,7 +46,9 @@ Crop comparison, model-backed predictions, chat, and marketplace work can be rev
 
 ### 2. Ship the sample field workflow
 
-Open a sample field, see a suggested check and its reason, save an observation, then reload and find it in the journal. Verify workspace separation in a second browser session.
+- [x] Open a sample field without signing in and see the suggested check and sample forecast that explains it.
+- [x] Save an observation to the journal and find it after a browser reload.
+- [x] Open a separate guest workspace in a second browser session and verify that it cannot see the first workspace's observation.
 
 ### 3. Add live weather
 

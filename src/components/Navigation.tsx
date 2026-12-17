@@ -38,7 +38,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 const navigation = [
-  { name: "dashboard", href: "/", icon: Home },
+  { name: "dashboard", href: "/dashboard", icon: Home },
   { name: "advisory", href: "/advisory", icon: Lightbulb },
   { name: "soilHealth", href: "/soil", icon: TestTube },
   { name: "weather", href: "/weather", icon: Cloud },

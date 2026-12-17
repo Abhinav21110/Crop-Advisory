@@ -25,6 +25,7 @@ const Login = React.lazy(() => import('@/pages/Login'));
 const SignUp = React.lazy(() => import('@/pages/SignUp'));
 const AccountSettings = React.lazy(() => import('@/pages/AccountSettings'));
 const NotFound = React.lazy(() => import('@/pages/NotFound'));
+const FieldExperience = React.lazy(() => import('@/pages/FieldExperience'));
 
 // Create a query client with optimized settings
 const queryClient = new QueryClient({
@@ -70,7 +71,9 @@ const App = () => {
                     <Route path="/signup" element={<SignUp />} />
                     
                     {/* Protected routes */}
-                    <Route path="/" element={
+                    <Route path="/" element={<FieldExperience />} />
+                    <Route path="/fields/*" element={<FieldExperience />} />
+                    <Route path="/dashboard" element={
                       <ProtectedRoute>
                         <Layout>
                           <Dashboard />
