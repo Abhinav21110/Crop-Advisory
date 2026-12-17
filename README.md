@@ -1,14 +1,22 @@
 # Crop Advisory
 
-CropCare is a field journal for growers. Open the sample field, use the forecast to plan a field check, and save an observation. Reload **Today** or open the field from **Fields** to return to your journal. A guest session starts with its own workspace.
+CropCare is a guest field journal for growers. It brings together a live local forecast, notes that stay saved after reload, and a simple wheat symptom checklist.
 
-**Check leaf symptoms** opens a five-item checklist for the sample wheat field. It shows a possible match for a distinctive pattern and **Unsure** for weak or mixed signs. Matching runs in the browser, and each possible match links to its reference. [SDSU Extension wheat rust guide](https://extension.sdstate.edu/stripe-rust-and-leaf-rust-developing-winter-wheat) · [University of California IPM powdery mildew guide](https://ipm.ucanr.edu/agriculture/small-grains/powdery-mildew/)
+## Try the guest demo
+
+1. On **Today**, choose **Open sample field** to start your own workspace.
+2. Read the field check and the forecast for Ludhiana, then save an observation. Reload **Today** or reopen the field from **Fields** to find it again.
+3. Choose **Check leaf symptoms** to try the five-item wheat checklist. A distinctive pattern can return a **Possible match** with a reference and a suggested next observation. Weak or mixed signs return **Unsure**. [SDSU Extension wheat rust guide](https://extension.sdstate.edu/stripe-rust-and-leaf-rust-developing-winter-wheat) · [University of California IPM powdery mildew guide](https://ipm.ucanr.edu/agriculture/small-grains/powdery-mildew/)
 
 ## Screenshots
 
 | Desktop | Mobile |
 | --- | --- |
 | ![Desktop view of Today with the sample field, suggested check, and forecast](docs/screenshots/guest-desktop.jpg) | ![Mobile view of the guest field journal and observation workflow](docs/screenshots/guest-mobile.jpg) |
+
+### Wheat symptom checker
+
+![Mobile wheat symptom checklist showing stripe rust as a possible match, its visual clues, and a reference link](docs/screenshots/wheat-symptom-check.jpg)
 
 ## Architecture
 
