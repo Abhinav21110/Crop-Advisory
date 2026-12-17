@@ -52,7 +52,9 @@ Crop comparison, model-backed predictions, chat, and marketplace work can be rev
 
 ### 3. Add live weather
 
-Show the location, source, and forecast time. Verify that provider failure and missing field inputs have clear states and that the journal stays usable.
+- [x] Show live weather for the sample field's area, with the source, local retrieval time, and forecast date.
+- [x] Show a retryable weather status for provider failure or missing field location.
+- [x] Verify in a mobile browser that an observation saves and remains in the journal after reload while weather is unavailable.
 
 ### 4. Polish and publish
 

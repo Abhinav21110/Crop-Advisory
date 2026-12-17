@@ -2,23 +2,29 @@
 
 import hashlib
 import json
+import math
 import os
 import secrets
 import sqlite3
+import time
 import uuid
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
+import requests
 from flask import jsonify, request
 
 
 COOKIE_NAME = "guest_workspace"
 COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+WEATHER_LOCATION = "Ludhiana, Punjab"
+WEATHER_FIELD_LOCATION = f"Field 01, {WEATHER_LOCATION}"
 
 SAMPLE_FIELD = {
     "name": "North field",
-    "location": "Field 01, Ludhiana, Punjab",
+    "location": f"Field 01, {WEATHER_LOCATION}",
     "crop": "Wheat",
     "stage": "Early growth",
     "conditions": {"temperatureC": 22, "rainChance": 70, "period": "tomorrow"},
@@ -27,6 +33,66 @@ SAMPLE_FIELD = {
         "reason": "Rain is possible tomorrow, so check the updated forecast before deciding when to irrigate.",
     },
 }
+
+WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
+WEATHER_SOURCE_URL = "https://open-meteo.com/"
+_weather_cache = None
+_weather_cache_time = 0
+
+
+def _ludhiana_tomorrow():
+    return (datetime.now(ZoneInfo("Asia/Kolkata")).date() + timedelta(days=1)).isoformat()
+
+
+def _weather_payload():
+    global _weather_cache, _weather_cache_time
+    tomorrow = _ludhiana_tomorrow()
+    if (_weather_cache is not None and _weather_cache["forecastDate"] == tomorrow
+            and time.monotonic() - _weather_cache_time < 600):
+        return _weather_cache
+
+    response = requests.get(
+        WEATHER_URL,
+        params={
+            "latitude": 30.901,
+            "longitude": 75.8573,
+            "current": "temperature_2m",
+            "daily": "precipitation_probability_max",
+            "forecast_days": 2,
+            "timezone": "Asia/Kolkata",
+        },
+        timeout=4,
+    )
+    response.raise_for_status()
+    data = response.json()
+    if not isinstance(data, dict) or not isinstance(data.get("current"), dict) or not isinstance(data.get("daily"), dict):
+        raise ValueError("Invalid weather data")
+    temperature = data["current"].get("temperature_2m")
+    dates = data["daily"].get("time")
+    probabilities = data["daily"].get("precipitation_probability_max")
+    if (not isinstance(dates, list) or len(dates) < 2
+            or not isinstance(probabilities, list) or len(probabilities) < 2):
+        raise ValueError("Invalid weather data")
+    probability = probabilities[1]
+    if (isinstance(temperature, bool) or not isinstance(temperature, (int, float))
+            or not math.isfinite(temperature) or isinstance(probability, bool)
+            or not isinstance(probability, int) or not 0 <= probability <= 100
+            or not isinstance(dates[1], str) or dates[1] != tomorrow):
+        raise ValueError("Invalid weather data")
+    datetime.strptime(dates[1], "%Y-%m-%d")
+    result = {
+        "location": WEATHER_LOCATION,
+        "source": "Open-Meteo",
+        "sourceUrl": WEATHER_SOURCE_URL,
+        "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "timezone": "Asia/Kolkata",
+        "temperatureC": temperature,
+        "precipitationChance": probability,
+        "forecastDate": dates[1],
+    }
+    _weather_cache = result
+    _weather_cache_time = time.monotonic()
+    return result
 
 
 def _database_path(app):
@@ -107,6 +173,35 @@ def _json_object():
 
 
 def register_workspace_routes(app):
+    @app.get("/api/workspace/weather")
+    def get_workspace_weather():
+        # Authenticate and confirm the known coarse location, then release SQLite before I/O.
+        with closing(_connect(app)) as connection, connection:
+            workspace_id = _workspace_id(connection)
+            if not workspace_id:
+                response = jsonify(error="Open the sample workspace to get started.")
+                response.status_code = 404
+                response.headers["Cache-Control"] = "no-store"
+                return response
+            field = connection.execute(
+                "SELECT data FROM fields WHERE workspace_id = ?", (workspace_id,)
+            ).fetchone()
+            field_data = json.loads(field["data"]) if field else {}
+            if not isinstance(field_data, dict) or field_data.get("location") != WEATHER_FIELD_LOCATION:
+                response = jsonify(error="Weather location is unavailable for this workspace.")
+                response.status_code = 422
+                response.headers["Cache-Control"] = "no-store"
+                return response
+        try:
+            response = jsonify(_weather_payload())
+            response.headers["Cache-Control"] = "no-store"
+            return response
+        except (requests.RequestException, ValueError, KeyError, TypeError, IndexError):
+            response = jsonify(error="Weather data is temporarily unavailable.")
+            response.status_code = 503
+            response.headers["Cache-Control"] = "no-store"
+            return response
+
     @app.get("/api/workspace")
     def get_workspace():
         with closing(_connect(app)) as connection, connection:

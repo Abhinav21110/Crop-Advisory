@@ -71,6 +71,10 @@ On **Today**, choose **Open sample field**. Read the suggested check, enter an o
 
 Vite forwards `/api` to Flask on port 5000. The field journal uses Flask and SQLite with an anonymous browser cookie. A hosted copy needs Flask available at the same origin under `/api`.
 
+**Today** fetches weather for the sample field's area, Ludhiana, Punjab, through Flask. The panel shows the current temperature, the highest forecast chance of precipitation tomorrow, and the time CropCare retrieved the forecast. You can keep recording observations if weather is unavailable.
+
+Weather data comes from [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This portfolio demo uses their [non-commercial forecast API](https://open-meteo.com/en/terms).
+
 ## Building for Production
 
 Run `npm run lint` to check the frontend before building.

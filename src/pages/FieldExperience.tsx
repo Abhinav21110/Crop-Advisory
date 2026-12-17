@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Leaf, MapPin, CloudRain, ArrowRight, Sprout } from "lucide-react";
+import { Leaf, MapPin, ArrowRight, Sprout } from "lucide-react";
 import "./field-experience.css";
 
 type Field = {
@@ -10,11 +10,19 @@ type Field = {
   location: string;
   crop: string;
   stage: string;
-  conditions: { temperatureC: number; rainChance: number; period: string };
-  suggestion: { title: string; reason: string };
 };
 type Observation = { id: string; note: string; createdAt: string };
 type Workspace = { field: Field; observations: Observation[] };
+type Weather = {
+  location: string;
+  source: string;
+  sourceUrl: string;
+  updatedAt: string;
+  timezone: string;
+  temperatureC: number;
+  precipitationChance: number;
+  forecastDate: string;
+};
 
 async function request<T>(
   path: string,
@@ -42,6 +50,147 @@ function useWorkspace() {
     queryKey: ["workspace"],
     queryFn: () => request<Workspace>("/api/workspace", undefined, true),
   });
+}
+
+function useWeather() {
+  return useQuery({
+    queryKey: ["workspace-weather"],
+    queryFn: async () => {
+      const data = await request<Weather>("/api/workspace/weather");
+      const dateParts =
+        typeof data?.forecastDate === "string"
+          ? data.forecastDate.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+          : null;
+      const parsedForecastDate = dateParts
+        ? new Date(
+            Date.UTC(
+              Number(dateParts[1]),
+              Number(dateParts[2]) - 1,
+              Number(dateParts[3]),
+            ),
+          )
+        : null;
+      const isValidForecastDate = Boolean(
+        dateParts &&
+          parsedForecastDate?.toISOString().slice(0, 10) === data?.forecastDate,
+      );
+      if (
+        !data ||
+        typeof data.location !== "string" ||
+        typeof data.source !== "string" ||
+        typeof data.sourceUrl !== "string" ||
+        typeof data.updatedAt !== "string" ||
+        typeof data.timezone !== "string" ||
+        !Number.isFinite(data.temperatureC) ||
+        !Number.isFinite(data.precipitationChance) ||
+        !isValidForecastDate ||
+        !Number.isFinite(Date.parse(data.updatedAt)) ||
+        data.precipitationChance < 0 ||
+        data.precipitationChance > 100
+      ) {
+        throw new Error("The weather service returned incomplete forecast details.");
+      }
+      try {
+        new Intl.DateTimeFormat(undefined, { timeZone: data.timezone });
+        if (new URL(data.sourceUrl).protocol !== "https:") {
+          throw new Error("Source URL must use HTTPS.");
+        }
+      } catch {
+        throw new Error("The weather service returned invalid location or source details.");
+      }
+      return data;
+    },
+    retry: false,
+    refetchOnWindowFocus: true,
+  });
+}
+
+function WeatherPanel() {
+  const weather = useWeather();
+  const forecastDate = weather.data?.forecastDate;
+  const formattedForecastDate = forecastDate
+    ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" })
+        .format(new Date(`${forecastDate}T12:00:00Z`))
+    : null;
+  const updated = weather.data
+    ? new Intl.DateTimeFormat("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: weather.data.timezone,
+        timeZoneName: "short",
+      })
+        .format(new Date(weather.data.updatedAt))
+    : null;
+  return (
+    <section
+      className="weather-panel"
+      aria-labelledby="weather-heading"
+      aria-busy={weather.isPending}
+    >
+      <div className="weather-heading-row">
+        <div>
+          <h3 id="weather-heading">Weather</h3>
+        </div>
+        {weather.data && (
+          <p className="weather-place">
+            <MapPin size={15} aria-hidden="true" />
+            {weather.data.location}
+          </p>
+        )}
+      </div>
+      {weather.isPending ? (
+        <p className="weather-state" role="status">
+          Loading local forecast…
+        </p>
+      ) : weather.isError ? (
+        <div className="weather-state" role="status">
+          <span>Weather is unavailable right now.</span>
+          <button
+            className="weather-retry"
+            type="button"
+            onClick={() => weather.refetch()}
+            disabled={weather.isFetching}
+          >
+            {weather.isFetching ? "Trying again…" : "Try again"}
+          </button>
+        </div>
+      ) : weather.data ? (
+        <>
+          <div className="weather-values">
+            <div>
+              <span>Current temperature</span>
+              <strong>{weather.data.temperatureC}°C</strong>
+            </div>
+            <div>
+              <span>
+                Peak chance of precipitation tomorrow · {formattedForecastDate}
+              </span>
+              <strong>{weather.data.precipitationChance}%</strong>
+            </div>
+          </div>
+          <div className="weather-meta">
+            <span>
+              Forecast retrieved{" "}<time dateTime={weather.data.updatedAt}>{updated}</time>{" "}
+              ({weather.data.timezone})
+            </span>
+            <span>
+              Source: {" "}
+              <a
+                href={weather.data.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {weather.data.source}
+              </a>
+            </span>
+          </div>
+        </>
+      ) : null}
+    </section>
+  );
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -115,7 +264,6 @@ function FieldSummary({ field }: { field: Field }) {
     <section className="field-context" aria-label="Field context">
       <div className="field-context-title">
         <div>
-          <p className="eyebrow">Your field</p>
           <h2>{field.name}</h2>
         </div>
         <Sprout size={25} aria-hidden="true" />
@@ -164,26 +312,17 @@ function Today({ workspace }: { workspace: Workspace }) {
       <div className="today-intro">
         <h1>Today’s field check</h1>
         <p className="lead">
-          A suggested check, grounded in your field and today’s sample forecast.
+          A place to check your crop and keep field notes.
         </p>
       </div>
       <div className="today-grid">
         <div className="today-primary">
           <FieldSummary field={field} />
           <section className="suggested-check">
-            <p className="eyebrow">Suggested check</p>
-            <h2>{field.suggestion.title}</h2>
-            <p className="reason">{field.suggestion.reason}</p>
-            <div className="weather-evidence">
-              <CloudRain size={20} aria-hidden="true" />
-              <div>
-                <strong>
-                  {field.conditions.temperatureC}°C ·{" "}
-                  {field.conditions.rainChance}% chance of rain
-                </strong>
-                <span>{field.conditions.period} · sample forecast</span>
-              </div>
-            </div>
+            <p className="check-label">Suggested check</p>
+            <h2>Check the soil before watering</h2>
+            <p className="reason">Check soil moisture before deciding whether to water.</p>
+            <WeatherPanel />
           </section>
         </div>
         <div className="today-secondary">
