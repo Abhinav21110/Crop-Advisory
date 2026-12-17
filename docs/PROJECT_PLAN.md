@@ -1,0 +1,61 @@
+# Crop Advisory project plan
+
+Build a field dashboard that answers a grower's question, “What should I check on my field today?” The grower opens a saved field, sees its crop stage and forecast, understands one suggested check, and records an observation. A portfolio reviewer should be able to try that full workflow on a phone in under two minutes.
+
+## Product direction
+
+| Direction | Value | Tradeoff |
+| --- | --- | --- |
+| Daily field dashboard | Connects field conditions to a suggested check and keeps a history of observations. | Gives the existing weather, soil, and advisory screens a shared purpose. |
+| Season planner | Helps growers compare crops before planting. | Needs trustworthy suitability criteria and supporting data. |
+| Market price tracker | Helps growers compare nearby markets. | Depends on reliable, current local prices. |
+
+The daily field dashboard is the first release. It demonstrates responsive UI, server-side validation, API design, persistence, and handling an external-service failure in one complete workflow.
+
+## First release
+
+- Open an editable sample workspace without signup, or add a field with a name, location, crop, and crop stage.
+- Show one suggested check on the Today screen, its reason, and the inputs behind it. For example, “Review tomorrow’s forecast before scheduling watering” can link to the forecast time and source.
+- Record an observation or mark a check complete. Keep a dated history on each field so the grower can pick up later.
+- Keep navigation to **Today** and **Fields**. Put weather and soil context alongside the decisions they inform.
+- Design for farmers on phones. Use plain language, visible units, readable text in bright conditions, comfortably sized touch targets, and a single clear primary action per screen. Verify keyboard use and make weather errors understandable. Use the Design Taste Frontend skill for visual design and revamp work, and inspect the result in a real mobile browser viewport.
+
+### Small follow-up — disease identifier
+
+Add a short symptom checklist from a field for a small, curated set of crops. Ask the grower for the crop and visible signs, then show possible matches, why they match, and what to check next. Include an unsure result when the evidence is too weak. Use attributed reference material and describe results as possible matches. A photo can be attached to a field observation independently of the checklist. Keep the identifier small enough to demonstrate in one screen.
+
+Crop comparison, model-backed predictions, chat, and marketplace work can be revisited separately after the core workflow ships.
+
+## Architecture
+
+| Layer | Decision |
+| --- | --- |
+| Web app | Reuse React, TypeScript, and Vite. Give field details, suggested checks, and the journal clear loading, empty, and error states. |
+| API | Reuse Flask for field records, observations, weather, and suggested checks. Use a same-origin `/api` path in the intended deployment. |
+| Persistence | Use SQLite on one backend instance with persistent storage. Store workspaces, fields, and observations. An anonymous session isolates each visitor's data. |
+| Weather and suggestions | Keep provider credentials server-side. Label sample scenarios and timestamp live weather. Use a small set of documented rules and show which inputs informed each check. |
+
+## Phases
+
+### 1. Stabilize the foundation
+
+- [ ] Repair the production bundle and verify the root and GitHub Pages builds. Verify a lazy-loaded route in a real browser.
+- [ ] Clear ESLint failures without disabling checks. Keep the fixes limited to lint and setup concerns.
+- [ ] Document frontend and Flask startup from the repository root using reproducible installs. Verify frontend startup and Flask health without any private keys or model files.
+- [ ] Add pull request and main-branch CI for lint, production build, and a model-free Flask health smoke check.
+
+### 2. Ship the sample field workflow
+
+Open a sample field, see a suggested check and its reason, save an observation, then reload and find it in the journal. Verify workspace separation in a second browser session.
+
+### 3. Add live weather
+
+Show the location, source, and forecast time. Verify that provider failure and missing field inputs have clear states and that the journal stays usable.
+
+### 4. Polish and publish
+
+Test the workflow on mobile and desktop, verify keyboard navigation, deploy the guest demo, and add screenshots and an architecture summary to the README.
+
+## Release check
+
+A first-time visitor on a phone can open the demo, explain why a check was suggested, save an observation, and find it after reloading.
