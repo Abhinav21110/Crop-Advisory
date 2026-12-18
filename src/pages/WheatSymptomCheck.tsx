@@ -1,5 +1,7 @@
 import { FormEvent, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   checkWheatSymptoms,
   wheatSymptoms,
@@ -39,7 +41,7 @@ export default function WheatSymptomCheck({ mainRef }: Props) {
       tabIndex={-1}
     >
       <Link className="wheat-back-link" to="/">
-        ← Back to Today and journal
+        <ArrowLeft size={17} aria-hidden="true" /> Back to Today and journal
       </Link>
       <h1>Check wheat leaf symptoms</h1>
       <p className="lead">
@@ -65,9 +67,9 @@ export default function WheatSymptomCheck({ mainRef }: Props) {
             ))}
           </div>
         </fieldset>
-        <button className="field-button" type="submit">
+        <Button className="field-button" type="submit">
           See possible matches
-        </button>
+        </Button>
       </form>
 
       {result && (

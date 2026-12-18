@@ -1,7 +1,10 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Leaf, MapPin, ArrowRight, Sprout } from "lucide-react";
+import { Leaf, MapPin, ArrowRight, Sprout, CalendarDays, PanelsTopLeft, ExternalLink, NotebookPen } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Card } from "@/components/ui/card";
 import WheatSymptomCheck from "./WheatSymptomCheck";
 import "./field-experience.css";
 
@@ -149,14 +152,14 @@ function WeatherPanel() {
       ) : weather.isError ? (
         <div className="weather-state" role="status">
           <span>Weather is unavailable right now.</span>
-          <button
+          <Button
             className="weather-retry"
             type="button"
             onClick={() => weather.refetch()}
             disabled={weather.isFetching}
           >
             {weather.isFetching ? "Trying again…" : "Try again"}
-          </button>
+          </Button>
         </div>
       ) : weather.data ? (
         <>
@@ -207,21 +210,20 @@ function Shell({ children }: { children: React.ReactNode }) {
       </a>
       <header className="field-header">
         <Link to="/" className="field-brand">
-          <span className="field-mark">
-            <Leaf size={21} aria-hidden="true" />
-          </span>
+          <span className="field-mark"><Leaf size={22} aria-hidden="true" /></span>
           <span>CropCare</span>
         </Link>
+        <p className="workspace-label"><NotebookPen size={16} aria-hidden="true" /> Field journal</p>
         <nav aria-label="Main navigation">
-          <NavLink to="/" end>
-            Today
-          </NavLink>
-          <NavLink to="/fields">Fields</NavLink>
-          <Link to="/dashboard" className="legacy-link">
-            Advisory dashboard
-          </Link>
+          <NavLink to="/" end><CalendarDays size={19} aria-hidden="true" /> Today</NavLink>
+          <NavLink to="/fields"><PanelsTopLeft size={19} aria-hidden="true" /> Fields</NavLink>
         </nav>
+        <div className="sidebar-bottom">
+          <p>One field. A clearer next step.</p>
+          <Link to="/dashboard" className="legacy-link">Advisory dashboard <ExternalLink size={15} aria-hidden="true" /></Link>
+        </div>
       </header>
+      <div className="field-workspace-bar"><span>Field workspace</span><span className="guest-label">Guest demo</span></div>
       {children}
       <footer className="field-mobile-footer">
         <Link to="/dashboard">Advisory dashboard</Link>
@@ -242,12 +244,13 @@ function EmptyField({ mainRef }: { mainRef: React.Ref<HTMLElement> }) {
   });
   return (
     <main ref={mainRef} className="field-main empty-screen" id="main-content" tabIndex={-1}>
-      <div className="empty-copy">
+      <Card className="empty-copy">
+        <Sprout className="empty-sprout" size={38} aria-hidden="true" />
         <h1>Start with one field.</h1>
         <p className="lead">
           Keep your next check and your own field observations together.
         </p>
-        <button
+        <Button
           className="field-button"
           type="button"
           onClick={() => openSample.mutate()}
@@ -255,23 +258,23 @@ function EmptyField({ mainRef }: { mainRef: React.Ref<HTMLElement> }) {
         >
           {openSample.isPending ? "Opening sample field…" : "Open sample field"}
           <ArrowRight size={18} aria-hidden="true" />
-        </button>
+        </Button>
         {openSample.isError && (
           <p className="field-error" role="alert">
             {openSample.error.message}{" "}
-            <button className="text-button" onClick={() => openSample.mutate()}>
+            <Button className="text-button" onClick={() => openSample.mutate()}>
               Try again
-            </button>
+            </Button>
           </p>
         )}
-      </div>
+      </Card>
     </main>
   );
 }
 
 function FieldSummary({ field }: { field: Field }) {
   return (
-    <section className="field-context" aria-label="Field context">
+    <Card className="field-context" role="region" aria-label="Field context">
       <div className="field-context-title">
         <div>
           <h2>{field.name}</h2>
@@ -286,7 +289,7 @@ function FieldSummary({ field }: { field: Field }) {
         <span>{field.crop}</span>
         <span>{field.stage}</span>
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -337,17 +340,17 @@ function Today({ workspace, mainRef }: { workspace: Workspace; mainRef: React.Re
               Check leaf symptoms <ArrowRight size={17} aria-hidden="true" />
             </Link>
           )}
-          <section className="suggested-check">
-            <p className="check-label">Suggested check</p>
+          <Card className="suggested-check">
+            <p className="check-label"><Sprout size={17} aria-hidden="true" /> Suggested check</p>
             <h2>Check the soil before watering</h2>
             <p className="reason">Note which spots still feel damp before you water.</p>
-            <WeatherPanel />
-          </section>
+          </Card>
+          <WeatherPanel />
         </div>
         <div className="today-secondary">
           <form className="observation-form" onSubmit={submit}>
             <label htmlFor="observation">Observation</label>
-            <textarea
+            <Textarea
               id="observation"
               aria-describedby="observation-help"
               value={note}
@@ -358,25 +361,25 @@ function Today({ workspace, mainRef }: { workspace: Workspace; mainRef: React.Re
               maxLength={600}
             />
             <p id="observation-help" className="form-help">Up to 600 characters.</p>
-            <button
+            <Button
               className="field-button"
               type="submit"
               aria-disabled={!note.trim() || save.isPending}
               aria-busy={save.isPending}
             >
               {save.isPending ? "Saving…" : "Save observation"}
-            </button>
+            </Button>
             {save.isPending && <p className="field-success" role="status">Saving observation…</p>}
             {save.isError && (
               <p role="alert" className="field-error">
                 {save.error.message}{" "}
-                <button
+                <Button
                   type="button"
                   className="text-button"
                   onClick={() => note.trim() && save.mutate(note.trim())}
                 >
                   Try again
-                </button>
+                </Button>
               </p>
             )}
             {save.isSuccess && (
@@ -501,9 +504,9 @@ function LoadError({ message, retry, mainRef }: { message: string; retry: () => 
     <main ref={mainRef} className="field-main state-screen" id="main-content" tabIndex={-1}>
       <h1>Your field didn’t load.</h1>
       <p role="alert">{message}</p>
-      <button className="field-button" onClick={retry}>
+      <Button className="field-button" onClick={retry}>
         Try again
-      </button>
+      </Button>
     </main>
   );
 }
