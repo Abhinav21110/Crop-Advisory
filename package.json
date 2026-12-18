@@ -14,7 +14,8 @@
     "test:e2e": "playwright test",
     "dev:local": "node scripts/dev-local.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build"
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
+    "dev:tailnet": "node scripts/tailnet-local.mjs"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

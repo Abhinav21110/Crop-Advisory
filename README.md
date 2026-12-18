@@ -39,6 +39,18 @@ npm run dev
 
 Flask's [health endpoint](http://localhost:5000/health) returns `success: true`. `model_loaded: false` is expected for the field workspace.
 
+### Open from other Tailscale devices
+
+Keep `npm run dev:local` running, then start a second terminal:
+
+```bash
+npm run dev:tailnet
+```
+
+The command prints this computer’s Tailscale URL. Open it on another device connected to your tailnet. The forwarder binds only to the Tailscale IPv4 address and passes the frontend, API, and development WebSocket to the localhost server. It needs no administrator privileges or public Funnel configuration. Keep both commands and this computer running; Ctrl+C in the second terminal stops tailnet access.
+
+Each browser/device has its own guest workspace. Tailnet access does not add account synchronization.
+
 ### A five-minute walkthrough
 
 1. Choose **Open sample field**, or **Add your first field**. In **Fields**, add a second field with a confirmed location.
