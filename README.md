@@ -18,6 +18,10 @@ CropCare is a guest field journal for growers. It brings together a live local f
 
 ![Mobile wheat symptom checklist showing stripe rust as a possible match, its visual clues, and a reference link](docs/screenshots/wheat-symptom-check.jpg)
 
+## Interface design
+
+The guest demo adapts Figma's **Simple Design System** with a desktop navigation column, a single-column phone layout, consistent outlined surfaces, and accessible form controls. The [Figma reference file](https://www.figma.com/design/Ri0bvLTBUZjXX7JcwxxakV/CropCare-UI-revamp) contains imported component references. [DESIGN.md](DESIGN.md) records the tokens, implementation boundaries, and the Figma plan limits encountered during inspection.
+
 ## Architecture
 
 ```text
@@ -84,7 +88,7 @@ npm run build
 .venv/bin/python -m unittest discover -s backend/tests -v
 ```
 
-The [local guest-demo test report](docs/LOCAL_QA.md) covers mobile and desktop browser checks, keyboard navigation, journal persistence, disease-checker outcomes, and weather failure recovery. The app is currently intended to run locally with both Vite and Flask.
+The [UI revamp test report](docs/design/UI_REVAMP.md) covers the current mobile and desktop browser checks, automated accessibility checks, journal persistence, disease-checker outcomes, and weather failure recovery. The [earlier guest-demo report](docs/LOCAL_QA.md) records the previous design review. The app is currently intended to run locally with both Vite and Flask.
 
 ## Project notes
 

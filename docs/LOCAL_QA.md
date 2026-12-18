@@ -1,5 +1,7 @@
 # Local guest-demo review
 
+This report describes the previous interface. For the current design and its verification, see [UI revamp review](design/UI_REVAMP.md).
+
 Reviewed on 17 December 2026 using local Vite and Flask servers. No deployment was performed.
 
 ## Environment and scope
