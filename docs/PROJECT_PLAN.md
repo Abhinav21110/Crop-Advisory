@@ -4,11 +4,11 @@ Build a field dashboard that answers a grower's question, “What should I check
 
 ## Product direction
 
-| Direction | Value | Tradeoff |
-| --- | --- | --- |
+| Direction             | Value                                                                               | Tradeoff                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | Daily field dashboard | Connects field conditions to a suggested check and keeps a history of observations. | Gives the existing weather, soil, and advisory screens a shared purpose. |
-| Season planner | Helps growers compare crops before planting. | Needs trustworthy suitability criteria and supporting data. |
-| Market price tracker | Helps growers compare nearby markets. | Depends on reliable, current local prices. |
+| Season planner        | Helps growers compare crops before planting.                                        | Needs trustworthy suitability criteria and supporting data.              |
+| Market price tracker  | Helps growers compare nearby markets.                                               | Depends on reliable, current local prices.                               |
 
 The daily field dashboard is the first release. It demonstrates responsive UI, server-side validation, API design, persistence, and handling an external-service failure in one complete workflow.
 
@@ -28,11 +28,11 @@ Crop comparison, model-backed predictions, chat, and marketplace work can be rev
 
 ## Architecture
 
-| Layer | Decision |
-| --- | --- |
-| Web app | Reuse React, TypeScript, and Vite. Give field details, suggested checks, and the journal clear loading, empty, and error states. |
-| API | Reuse Flask for field records, observations, weather, and suggested checks. Use a same-origin `/api` path in the intended deployment. |
-| Persistence | Use SQLite on one backend instance with persistent storage. Store workspaces, fields, and observations. An anonymous session isolates each visitor's data. |
+| Layer                   | Decision                                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Web app                 | Reuse React, TypeScript, and Vite. Give field details, suggested checks, and the journal clear loading, empty, and error states.                                         |
+| API                     | Reuse Flask for field records, observations, weather, and suggested checks. Use a same-origin `/api` path in the intended deployment.                                    |
+| Persistence             | Use SQLite on one backend instance with persistent storage. Store workspaces, fields, and observations. An anonymous session isolates each visitor's data.               |
 | Weather and suggestions | Keep provider credentials server-side. Label sample scenarios and timestamp live weather. Use a small set of documented rules and show which inputs informed each check. |
 
 ## Phases
@@ -71,3 +71,7 @@ A first-time visitor on a phone can open the demo, explain why a check was sugge
 ## Next release
 
 The proposed [useful field companion roadmap](NEXT_FEATURES.md) extends the completed guest demo with actual fields, crop seasons, follow-up tasks, structured visits, photo history, and reliable offline use. Start with real fields and follow-ups; future phases need separate implementation and validation.
+
+## Practical field workspace delivered
+
+The local release now includes phases 5–7 from [the practical roadmap](NEXT_FEATURES.md): actual fields and seasons, structured visit history, dated follow-ups, field-specific weather, optional private photos and comparison, reviewed symptom notes, and CSV export. See [release verification](USEFUL_RELEASE_QA.md) and [the project case study](PORTFOLIO.md). Offline synchronization, recoverable server accounts, reviewed translations, and grower trials remain future work. Deployment remains out of scope.

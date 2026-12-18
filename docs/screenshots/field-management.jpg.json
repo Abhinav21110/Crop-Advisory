@@ -1,0 +1,8 @@
+{
+  "origin": "Screenshot of the running local CropCare application",
+  "capturedAt": "2026-12-18T14:28:04.524Z",
+  "recipe": "scripts/capture-demo.mjs",
+  "data": "Isolated sample guest workspace with illustrative journal and follow-up text; live weather when available.",
+  "imageGeneration": false,
+  "sourceCommit": "1ffd8fa71548c9b29b0e1a598d4af6eb85f620a6"
+}

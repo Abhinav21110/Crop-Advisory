@@ -1,5 +1,9 @@
 # From guest demo to useful field companion
 
+## Implementation status
+
+The local implementation now covers real fields and seasons (phase 5), follow-ups and structured visits (phase 6), and optional photo history plus reviewed symptom notes (phase 7). The release verification report tracks checks. Phases 8–9 remain future work: offline synchronization, recoverable server accounts, language review, and grower validation. The proposed roadmap below is retained as the original plan.
+
 ## Product goal
 
 Help a grower answer three questions: what needs attention, what happened last time, and what should I remember for the next visit?

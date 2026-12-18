@@ -12,11 +12,11 @@ Farmers using a phone to check a field and record what they see. Portfolio revie
 
 ## Product Purpose
 
-Keep a field's next suggested check, live local weather, and dated observations together. A successful guest workflow opens a sample field, saves a note, and finds it after reload.
+Keep each field’s crop season, visit history, and next follow-ups together. A successful flow creates a field, records a visit, schedules a follow-up, and finds the same records after reload.
 
 ## Capabilities and Constraints
 
-The guest release supports one sample wheat field in Ludhiana, Punjab. Flask and SQLite persist observations under an anonymous browser cookie. Weather comes from Open-Meteo and fails independently of the journal. A small local symptom checklist gives possible matches or Unsure. It is not a confirmed diagnosis. Existing advisory and account screens remain separate from the guest workflow. No deployment is authorized in this phase.
+The local guest release supports multiple fields, optional crop details, crop seasons, typed visits, dated follow-ups, validated private photos and comparison, and CSV export. Flask and SQLite persist workspace-scoped records under an anonymous HTTP-only cookie. Weather uses confirmed coordinates and fails independently of the journal. A small wheat symptom checklist gives Possible match or Unsure and supports a reviewed journal note. Existing advisory and browser-local account demos remain separate. Offline sync, real accounts and recovery, reviewed translations, and farmer trials remain future work. No deployment is authorized.
 
 ## Brand Commitments
 
