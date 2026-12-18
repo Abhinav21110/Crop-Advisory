@@ -106,6 +106,26 @@ class FieldEdgeTests(unittest.TestCase):
         )
         self.assertEqual(client.get("/api/workspace").status_code, 200)
 
+    def test_sample_and_selected_workspace_payloads_keep_records_field_scoped(self):
+        first = self.c.get("/api/workspace").get_json()["field"]
+        second = self.field("Second", 31)
+        self.c.post(
+            "/api/observations", json={"fieldId": second["id"], "note": "second-only"}
+        )
+        sample_again = self.c.post("/api/workspace/sample", json={}).get_json()
+        self.assertEqual(sample_again["field"]["id"], first["id"])
+        self.assertNotIn(
+            "second-only", [o["note"] for o in sample_again["observations"]]
+        )
+        self.assertIn(
+            second["id"], [season["fieldId"] for season in sample_again["seasons"]]
+        )
+        selected = self.c.get("/api/workspace?fieldId=" + second["id"]).get_json()
+        self.assertEqual(selected["observations"][0]["note"], "second-only")
+        self.assertEqual(
+            {o["fieldId"] for o in selected["observations"]}, {second["id"]}
+        )
+
     @patch("backend.workspace.requests.get")
     def test_weather_rejects_invalid_forecast_and_accepts_zero(self, mock_get):
         f = self.field("Weather", 37)
@@ -146,3 +166,13 @@ class FieldEdgeTests(unittest.TestCase):
         self.assertEqual(
             mock_get.call_args.kwargs["params"]["timezone"], "Asia/Kolkata"
         )
+
+    def test_observation_rejects_structured_identifiers(self):
+        field = self.field("Typed IDs")
+        for payload in (
+            {"fieldId": {"id": field["id"]}, "note": "test"},
+            {"fieldId": field["id"], "seasonId": ["bad"], "note": "test"},
+        ):
+            self.assertEqual(
+                self.c.post("/api/observations", json=payload).status_code, 400
+            )

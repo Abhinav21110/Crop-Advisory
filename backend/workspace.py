@@ -235,18 +235,33 @@ def _workspace_id(connection):
     return row["id"] if row else None
 
 
-def _workspace_payload(connection, workspace_id):
-    field = connection.execute(
-        "SELECT id,data FROM fields WHERE workspace_id = ? ORDER BY rowid LIMIT 1",
-        (workspace_id,),
-    ).fetchone()
+def _workspace_payload(connection, workspace_id, field_id=None):
+    fields = [
+        _field_payload(row)
+        for row in connection.execute(
+            "SELECT id,data FROM fields WHERE workspace_id=? ORDER BY rowid",
+            (workspace_id,),
+        )
+    ]
+    if field_id:
+        selected = next((item for item in fields if item["id"] == field_id), None)
+        if selected is None:
+            raise LookupError("Field not found.")
+    else:
+        selected = next((item for item in fields if not item.get("archived")), None)
+    selected_id = selected["id"] if selected else None
     observations = connection.execute(
-        "SELECT id, note, created_at,field_id,visit_type,season_id FROM observations WHERE workspace_id = ? "
-        "ORDER BY created_at DESC, rowid DESC",
-        (workspace_id,),
+        "SELECT id, note, created_at,field_id,visit_type,season_id FROM observations "
+        "WHERE workspace_id = ? AND field_id = ? ORDER BY created_at DESC, rowid DESC",
+        (workspace_id, selected_id),
+    ).fetchall()
+    tasks = connection.execute(
+        "SELECT id,field_id AS fieldId,title,due_date AS dueDate,completed_at AS completedAt,completion_note AS completionNote,observation_id AS observationId "
+        "FROM tasks WHERE workspace_id=? AND field_id=? ORDER BY due_date",
+        (workspace_id, selected_id),
     ).fetchall()
     return {
-        "field": json.loads(field["data"]) if field else None,
+        "field": selected,
         "observations": [
             {
                 "id": row["id"],
@@ -258,20 +273,8 @@ def _workspace_payload(connection, workspace_id):
             }
             for row in observations
         ],
-        "fields": [
-            _field_payload(row)
-            for row in connection.execute(
-                "SELECT id,data FROM fields WHERE workspace_id=? ORDER BY rowid",
-                (workspace_id,),
-            )
-        ],
-        "tasks": [
-            dict(row)
-            for row in connection.execute(
-                "SELECT id,field_id AS fieldId,title,due_date AS dueDate,completed_at AS completedAt,completion_note AS completionNote,observation_id AS observationId FROM tasks WHERE workspace_id=? ORDER BY due_date",
-                (workspace_id,),
-            )
-        ],
+        "fields": fields,
+        "tasks": [dict(row) for row in tasks],
         "seasons": [
             {"id": row["id"], "fieldId": row["field_id"], **json.loads(row["data"])}
             for row in connection.execute(
@@ -290,37 +293,11 @@ def _get_workspace_expanded(app):
             response.status_code = 404
             response.headers["Cache-Control"] = "no-store"
             return response
-        payload = _workspace_payload(c, wid)
         fid = request.args.get("fieldId")
-        fields = payload["fields"]
-        if not fid:
-            active = next((item for item in fields if not item.get("archived")), None)
-            fid = active["id"] if active else None
-        if fid:
-            selected = next((x for x in fields if x["id"] == fid), None)
-            if not selected:
-                return jsonify(error="Field not found."), 404
-            payload["field"] = selected
-            payload["observations"] = [
-                dict(r)
-                for r in c.execute(
-                    "SELECT id,note,created_at AS createdAt,field_id AS fieldId,visit_type AS visitType,season_id AS seasonId FROM observations WHERE workspace_id=? AND field_id=? ORDER BY created_at DESC,rowid DESC",
-                    (wid, fid),
-                )
-            ]
-            payload["tasks"] = [
-                dict(r)
-                for r in c.execute(
-                    "SELECT id,field_id AS fieldId,title,due_date AS dueDate,completed_at AS completedAt,completion_note AS completionNote,observation_id AS observationId FROM tasks WHERE workspace_id=? AND field_id=? ORDER BY due_date",
-                    (wid, fid),
-                )
-            ]
-            payload["seasons"] = [x for x in payload["seasons"] if x["fieldId"] == fid]
-        else:
-            payload["field"] = None
-            payload["observations"] = []
-            payload["tasks"] = []
-            payload["seasons"] = []
+        try:
+            payload = _workspace_payload(c, wid, fid)
+        except LookupError:
+            return jsonify(error="Field not found."), 404
         response = jsonify(payload)
         response.headers["Cache-Control"] = "no-store"
         return response
@@ -521,8 +498,10 @@ def _register_core_routes(app):
                 response.headers["Cache-Control"] = "no-store"
                 return response
             field_id = body.get("fieldId")
+            if field_id is not None and not isinstance(field_id, str):
+                return jsonify(error="Invalid field ID."), 400
             if field_id is None:
-                field_id = cfield = connection.execute(
+                field_id = connection.execute(
                     "SELECT id FROM fields WHERE workspace_id=? ORDER BY rowid LIMIT 1",
                     (workspace_id,),
                 ).fetchone()["id"]
@@ -546,6 +525,8 @@ def _register_core_routes(app):
             season_id = body.get("seasonId") or json.loads(selected_field["data"]).get(
                 "seasonId"
             )
+            if season_id is not None and not isinstance(season_id, str):
+                return jsonify(error="Invalid season ID."), 400
             if (
                 season_id
                 and not connection.execute(

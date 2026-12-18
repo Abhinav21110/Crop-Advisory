@@ -62,6 +62,7 @@ def register_photo_routes(app):
                 output = io.BytesIO()
                 image.save(output, format="JPEG", quality=84, optimize=True)
         except (
+            SyntaxError,
             UnidentifiedImageError,
             OSError,
             ValueError,

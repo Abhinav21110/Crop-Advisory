@@ -32,7 +32,7 @@ async function fits(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.route("**/api/workspace/weather", (route) =>
+  await page.route("**/api/workspace/weather*", (route) =>
     route.fulfill({ json: forecast }),
   );
 });
@@ -45,7 +45,7 @@ test("journal, draft recovery, save feedback, and field navigation", async ({
   await expect(note(page)).toBeFocused();
   await note(page).fill("Unsaved soil moisture note");
   await page.getByRole("link", { name: "Fields", exact: true }).click();
-  await page.getByRole("link", { name: /Open today’s check/ }).click();
+  await page.getByRole("link", { name: /North field/ }).click();
   await expect(note(page)).toHaveValue("Unsaved soil moisture note");
   await page
     .getByRole("link", { name: "Check leaf symptoms", exact: true })
@@ -76,6 +76,10 @@ test("journal, draft recovery, save feedback, and field navigation", async ({
 test("failed saves keep the draft, retry works, and new typing survives an in-flight save", async ({
   page,
 }) => {
+  // LAN HTTP browsers may provide crypto without the secure-context UUID method.
+  await page.addInitScript(() =>
+    Object.defineProperty(window.crypto, "randomUUID", { value: undefined }),
+  );
   await openField(page);
   await page.route("**/api/observations", (route) =>
     route.fulfill({
@@ -165,7 +169,7 @@ test("all disease outcomes, keyboard result focus, selections, and return to jou
 test("weather outage does not block real saves and retry preserves zero values", async ({
   page,
 }) => {
-  await page.route("**/api/workspace/weather", (route) =>
+  await page.route("**/api/workspace/weather*", (route) =>
     route.fulfill({ status: 503, json: { error: "Weather unavailable" } }),
   );
   await openField(page);
@@ -181,8 +185,8 @@ test("weather outage does not block real saves and retry preserves zero values",
       .locator(".journal")
       .getByText("Saved while weather failed", { exact: true }),
   ).toBeVisible();
-  await page.unroute("**/api/workspace/weather");
-  await page.route("**/api/workspace/weather", (route) =>
+  await page.unroute("**/api/workspace/weather*");
+  await page.route("**/api/workspace/weather*", (route) =>
     route.fulfill({
       json: { ...forecast, temperatureC: 0, precipitationChance: 0 },
     }),

@@ -122,3 +122,20 @@ class PhotoTests(unittest.TestCase):
         self.assertEqual(r.status_code, 201)
         fetched = self.c.get(r.get_json()["photoUrl"])
         self.assertNotIn(b"Exif", fetched.data)
+
+    def test_bad_png_checksum_is_a_clear_error_and_does_not_remove_note(self):
+        import base64
+
+        corrupt = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aQWQAAAAASUVORK5CYII="
+        )
+        response = self.c.post(
+            f"/api/observations/{self.obs}/photo",
+            data={"description": "Leaf", "file": (io.BytesIO(corrupt), "leaf.png")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("valid JPEG", response.get_json()["error"])
+        self.assertEqual(
+            self.c.get("/api/workspace").get_json()["observations"][0]["note"], "visit"
+        )

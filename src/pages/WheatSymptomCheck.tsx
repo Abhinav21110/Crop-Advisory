@@ -2,6 +2,8 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Sprout } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { fieldRequest } from "@/services/fieldWorkspace";
 import {
   checkWheatSymptoms,
   wheatSymptoms,
@@ -43,6 +45,24 @@ export default function WheatSymptomCheck({
     typeof checkWheatSymptoms
   > | null>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
+  const client = useQueryClient();
+  const [review, setReview] = useState("");
+  const requestId = useRef("");
+  const save = useMutation({
+    mutationFn: ({ text, id }: { text: string; id: string }) =>
+      fieldRequest("/api/observations", {
+        method: "POST",
+        body: JSON.stringify({
+          fieldId,
+          note: text,
+          visitType: "leaf-concern",
+          requestId: id,
+        }),
+      }),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ["workspace"] });
+    },
+  });
 
   const toggle = (id: WheatSymptom) => {
     setSelected((current) =>
@@ -51,12 +71,25 @@ export default function WheatSymptomCheck({
         : [...current, id],
     );
     setResult(null);
+    setReview("");
+    requestId.current = "";
+    save.reset();
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const next = checkWheatSymptoms(selected);
     setResult(next);
+    const labels =
+      selected
+        .map((id) => wheatSymptoms.find((s) => s.id === id)?.label)
+        .filter(Boolean)
+        .join(", ") || "none selected";
+    setReview(
+      `Leaf concern · ${next.kind === "match" ? `Possible match: ${next.match.name}. Source: ${next.match.source.label} (${next.match.source.url})` : "Unsure"}. Signs: ${labels}.`,
+    );
+    save.reset();
+    requestId.current = "";
     requestAnimationFrame(() => resultHeading.current?.focus());
   };
 
@@ -67,7 +100,10 @@ export default function WheatSymptomCheck({
       id="main-content"
       tabIndex={-1}
     >
-      <Link className="wheat-back-link" to="/">
+      <Link
+        className="wheat-back-link"
+        to={`/?fieldId=${encodeURIComponent(fieldId)}`}
+      >
         <ArrowLeft size={17} aria-hidden="true" /> Back to Today and journal
       </Link>
       <p className="checker-context">
@@ -150,8 +186,54 @@ export default function WheatSymptomCheck({
               </p>
             </>
           )}
+          <label htmlFor="symptom-review">Review what you found</label>
+          <textarea
+            id="symptom-review"
+            rows={4}
+            maxLength={600}
+            value={review}
+            onChange={(e) => {
+              setReview(e.target.value);
+              save.reset();
+              requestId.current = "";
+            }}
+          />
+          <Button
+            type="button"
+            className="field-button"
+            disabled={save.isPending || save.isSuccess || !review.trim()}
+            onClick={() => {
+              if (!requestId.current)
+                requestId.current =
+                  globalThis.crypto?.randomUUID?.() ||
+                  `${fieldId}-${Date.now()}`;
+              save.mutate({ text: review.trim(), id: requestId.current });
+            }}
+          >
+            {save.isPending ? "Saving…" : "Save leaf concern to journal"}
+          </Button>
+          {save.isError && (
+            <p role="alert" className="field-error">
+              {save.error.message}{" "}
+              <Button
+                type="button"
+                className="text-button"
+                onClick={() =>
+                  requestId.current &&
+                  save.mutate({ text: review.trim(), id: requestId.current })
+                }
+              >
+                Try again
+              </Button>
+            </p>
+          )}
+          {save.isSuccess && (
+            <p role="status" className="field-success">
+              Leaf concern saved to your journal.
+            </p>
+          )}
           <Button asChild className="field-button">
-            <Link to="/">
+            <Link to={`/?fieldId=${encodeURIComponent(fieldId)}`}>
               Return to field journal{" "}
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
