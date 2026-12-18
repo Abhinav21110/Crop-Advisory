@@ -54,6 +54,8 @@ venv/
 .venv/
 /instance/field-workspace.sqlite3*
 /backend/instance/field-workspace.sqlite3*
+/instance/*.backup*
+/backend/instance/*.backup*
 
 # Build outputs
 build/
@@ -62,3 +64,6 @@ dist/
 # Browser verification artifacts
 /test-results/
 /playwright-report/
+
+# Local design-tool browser profiles and generated reports
+/.taste-skill/

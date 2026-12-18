@@ -22,6 +22,13 @@ except ImportError:
 
 register_workspace_routes(app)
 
+try:
+    from .photos import register_photo_routes
+except ImportError:
+    from photos import register_photo_routes
+
+register_photo_routes(app)
+
 # --- Globals ---
 model_loaded = False
 crop_model = None
