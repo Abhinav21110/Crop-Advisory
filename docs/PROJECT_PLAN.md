@@ -67,3 +67,7 @@ The portfolio release runs locally. Public hosting can be revisited separately.
 ## Release check
 
 A first-time visitor on a phone can open the demo, explain why a check was suggested, save an observation, and find it after reloading.
+
+## Next release
+
+The proposed [useful field companion roadmap](NEXT_FEATURES.md) extends the completed guest demo with actual fields, crop seasons, follow-up tasks, structured visits, photo history, and reliable offline use. Start with real fields and follow-ups; future phases need separate implementation and validation.
