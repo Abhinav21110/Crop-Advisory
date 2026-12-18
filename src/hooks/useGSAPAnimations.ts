@@ -265,15 +265,15 @@ export const useGSAPAnimations = () => {
           duration,
           ease,
           force3D: force3D,
+          onComplete: () => {
+            target.style.willChange = 'auto';
+          },
           scrollTrigger: {
             trigger: target,
             start: "top 80%",
             end: "bottom 20%",
             toggleActions: "play none none reverse",
-            once: true,
-            onComplete: () => {
-              target.style.willChange = 'auto';
-            }
+            once: true
           }
         }
       );

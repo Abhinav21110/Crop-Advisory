@@ -54,15 +54,9 @@ export const OptimizedImage: React.FC<OptimizedImageProps> = ({
       }
     );
 
-    if (imgRef.current) {
-      observer.observe(imgRef.current);
-    }
-
-    return () => {
-      if (imgRef.current) {
-        observer.unobserve(imgRef.current);
-      }
-    };
+    const image = imgRef.current;
+    if (image) observer.observe(image);
+    return () => observer.disconnect();
   }, [lazy, isInView, src]);
 
   // Update src when in view
