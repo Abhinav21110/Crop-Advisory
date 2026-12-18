@@ -1,10 +1,24 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Leaf, MapPin, ArrowRight, Sprout, CalendarDays, PanelsTopLeft, ExternalLink, NotebookPen } from "lucide-react";
+import {
+  Leaf,
+  MapPin,
+  ArrowRight,
+  Sprout,
+  CalendarDays,
+  PanelsTopLeft,
+  ExternalLink,
+  NotebookPen,
+  CheckCircle2,
+  ArrowDown,
+  CloudSun,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
+import wheatImage from "@/assets/field-studio-wheat.webp";
+import { useFieldDraft } from "@/hooks/useFieldDraft";
 import WheatSymptomCheck from "./WheatSymptomCheck";
 import "./field-experience.css";
 
@@ -76,7 +90,7 @@ function useWeather() {
         : null;
       const isValidForecastDate = Boolean(
         dateParts &&
-          parsedForecastDate?.toISOString().slice(0, 10) === data?.forecastDate,
+        parsedForecastDate?.toISOString().slice(0, 10) === data?.forecastDate,
       );
       if (
         !data ||
@@ -92,7 +106,9 @@ function useWeather() {
         data.precipitationChance < 0 ||
         data.precipitationChance > 100
       ) {
-        throw new Error("The weather service returned incomplete forecast details.");
+        throw new Error(
+          "The weather service returned incomplete forecast details.",
+        );
       }
       try {
         new Intl.DateTimeFormat(undefined, { timeZone: data.timezone });
@@ -100,7 +116,9 @@ function useWeather() {
           throw new Error("Source URL must use HTTPS.");
         }
       } catch {
-        throw new Error("The weather service returned invalid location or source details.");
+        throw new Error(
+          "The weather service returned invalid location or source details.",
+        );
       }
       return data;
     },
@@ -113,8 +131,10 @@ function WeatherPanel() {
   const weather = useWeather();
   const forecastDate = weather.data?.forecastDate;
   const formattedForecastDate = forecastDate
-    ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" })
-        .format(new Date(`${forecastDate}T12:00:00Z`))
+    ? new Intl.DateTimeFormat(undefined, {
+        dateStyle: "medium",
+        timeZone: "UTC",
+      }).format(new Date(`${forecastDate}T12:00:00Z`))
     : null;
   const updated = weather.data
     ? new Intl.DateTimeFormat("en-IN", {
@@ -125,8 +145,7 @@ function WeatherPanel() {
         minute: "2-digit",
         timeZone: weather.data.timezone,
         timeZoneName: "short",
-      })
-        .format(new Date(weather.data.updatedAt))
+      }).format(new Date(weather.data.updatedAt))
     : null;
   return (
     <section
@@ -136,7 +155,9 @@ function WeatherPanel() {
     >
       <div className="weather-heading-row">
         <div>
-          <h3 id="weather-heading">Weather</h3>
+          <h3 id="weather-heading">
+            <CloudSun size={23} aria-hidden="true" /> Weather
+          </h3>
         </div>
         {weather.data && (
           <p className="weather-place">
@@ -175,16 +196,13 @@ function WeatherPanel() {
           </div>
           <div className="weather-meta">
             <span>
-              Forecast retrieved{" "}<time dateTime={weather.data.updatedAt}>{updated}</time>{" "}
-              ({weather.data.timezone})
+              Forecast retrieved{" "}
+              <time dateTime={weather.data.updatedAt}>{updated}</time> (
+              {weather.data.timezone})
             </span>
             <span>
-              Source: {" "}
-              <a
-                href={weather.data.sourceUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
+              Source:{" "}
+              <a href={weather.data.sourceUrl} target="_blank" rel="noreferrer">
                 {weather.data.source}
               </a>
             </span>
@@ -210,23 +228,41 @@ function Shell({ children }: { children: React.ReactNode }) {
       </a>
       <header className="field-header">
         <Link to="/" className="field-brand">
-          <span className="field-mark"><Leaf size={22} aria-hidden="true" /></span>
+          <span className="field-mark">
+            <Leaf size={22} aria-hidden="true" />
+          </span>
           <span>CropCare</span>
         </Link>
-        <p className="workspace-label"><NotebookPen size={16} aria-hidden="true" /> Field journal</p>
+        <p className="workspace-label">
+          <NotebookPen size={16} aria-hidden="true" /> Field journal
+        </p>
         <nav aria-label="Main navigation">
-          <NavLink to="/" end><CalendarDays size={19} aria-hidden="true" /> Today</NavLink>
-          <NavLink to="/fields"><PanelsTopLeft size={19} aria-hidden="true" /> Fields</NavLink>
+          <NavLink to="/" end>
+            <CalendarDays size={19} aria-hidden="true" /> Today
+          </NavLink>
+          <NavLink to="/fields">
+            <PanelsTopLeft size={19} aria-hidden="true" /> Fields
+          </NavLink>
         </nav>
         <div className="sidebar-bottom">
           <p>One field. A clearer next step.</p>
-          <Link to="/dashboard" className="legacy-link">Advisory dashboard <ExternalLink size={15} aria-hidden="true" /></Link>
+          <Link to="/dashboard" className="legacy-link">
+            <span>
+              More tools<small>Account required</small>
+            </span>
+            <ExternalLink size={15} aria-hidden="true" />
+          </Link>
         </div>
       </header>
-      <div className="field-workspace-bar"><span>Field workspace</span><span className="guest-label">Guest demo</span></div>
+      <div className="field-workspace-bar">
+        <span>Your field workspace</span>
+        <span className="guest-label">
+          Guest demo · notes saved in this browser
+        </span>
+      </div>
       {children}
       <footer className="field-mobile-footer">
-        <Link to="/dashboard">Advisory dashboard</Link>
+        <Link to="/dashboard">More tools · account required</Link>
       </footer>
     </div>
   );
@@ -243,7 +279,12 @@ function EmptyField({ mainRef }: { mainRef: React.Ref<HTMLElement> }) {
     onSuccess: (data) => client.setQueryData(["workspace"], data),
   });
   return (
-    <main ref={mainRef} className="field-main empty-screen" id="main-content" tabIndex={-1}>
+    <main
+      ref={mainRef}
+      className="field-main empty-screen"
+      id="main-content"
+      tabIndex={-1}
+    >
       <Card className="empty-copy">
         <Sprout className="empty-sprout" size={38} aria-hidden="true" />
         <h1>Start with one field.</h1>
@@ -275,26 +316,45 @@ function EmptyField({ mainRef }: { mainRef: React.Ref<HTMLElement> }) {
 function FieldSummary({ field }: { field: Field }) {
   return (
     <Card className="field-context" role="region" aria-label="Field context">
-      <div className="field-context-title">
-        <div>
+      <div className="field-context-copy">
+        <div className="field-context-title">
           <h2>{field.name}</h2>
         </div>
-        <Sprout size={25} aria-hidden="true" />
+        <p className="field-location">
+          <MapPin size={16} aria-hidden="true" />
+          {field.location}
+        </p>
+        <div className="field-crop">
+          <span>
+            <Sprout size={17} aria-hidden="true" />
+            {field.crop}
+          </span>
+          <span>{field.stage}</span>
+        </div>
       </div>
-      <p className="field-location">
-        <MapPin size={16} aria-hidden="true" />
-        {field.location}
-      </p>
-      <div className="field-crop">
-        <span>{field.crop}</span>
-        <span>{field.stage}</span>
+      <div className="field-photo">
+        <img
+          src={wheatImage}
+          alt=""
+          width="1600"
+          height="533"
+          fetchPriority="high"
+        />
+        <span>Illustrative wheat field</span>
       </div>
     </Card>
   );
 }
 
-function Today({ workspace, mainRef }: { workspace: Workspace; mainRef: React.Ref<HTMLElement> }) {
-  const [note, setNote] = useState("");
+function Today({
+  workspace,
+  mainRef,
+}: {
+  workspace: Workspace;
+  mainRef: React.Ref<HTMLElement>;
+}) {
+  const [note, setNote] = useFieldDraft(workspace.field.id);
+  const observationRef = useRef<HTMLTextAreaElement>(null);
   const client = useQueryClient();
   const save = useMutation({
     mutationFn: (text: string) =>
@@ -325,7 +385,13 @@ function Today({ workspace, mainRef }: { workspace: Workspace; mainRef: React.Re
   };
   const { field, observations } = workspace;
   return (
-    <main ref={mainRef} className="field-main today-screen" id="main-content" tabIndex={-1}>
+    <main
+      ref={mainRef}
+      className="field-main today-screen"
+      id="main-content"
+      tabIndex={-1}
+    >
+      <FieldSummary field={field} />
       <div className="today-intro">
         <h1>Today’s field check</h1>
         <p className="lead">
@@ -333,102 +399,167 @@ function Today({ workspace, mainRef }: { workspace: Workspace; mainRef: React.Re
         </p>
       </div>
       <div className="today-grid">
-        <div className="today-primary">
-          <FieldSummary field={field} />
-          {field.crop.trim().toLowerCase() === "wheat" && (
-            <Link className="wheat-check-link" to="/disease-check">
-              Check leaf symptoms <ArrowRight size={17} aria-hidden="true" />
-            </Link>
+        <Card className="suggested-check">
+          <p className="check-label">
+            <Sprout size={17} aria-hidden="true" /> Suggested check
+          </p>
+          <h2>Check the soil before watering</h2>
+          <p className="reason">
+            Note which spots still feel damp before you water.
+          </p>
+          <Button
+            type="button"
+            className="record-link"
+            onClick={() => {
+              observationRef.current?.focus();
+              observationRef.current?.scrollIntoView({
+                block: "center",
+                behavior: "instant",
+              });
+            }}
+          >
+            Record what you find <ArrowDown size={16} aria-hidden="true" />
+          </Button>
+        </Card>
+        <form className="observation-form" onSubmit={submit}>
+          <label htmlFor="observation">Observation</label>
+          <Textarea
+            ref={observationRef}
+            id="observation"
+            aria-describedby="observation-help"
+            value={note}
+            onChange={(e) => {
+              setNote(e.target.value);
+              if (!save.isPending && (save.isSuccess || save.isError))
+                save.reset();
+            }}
+            placeholder="What do you see in the field?"
+            rows={4}
+            required
+            maxLength={600}
+          />
+          <p id="observation-help" className="form-help">
+            <span>Up to 600 characters.</span>
+            <span>
+              {note.trim()
+                ? "Draft · not saved"
+                : "Saved notes stay in this browser."}
+            </span>
+          </p>
+          <Button
+            className="field-button"
+            type="submit"
+            aria-disabled={!note.trim() || save.isPending}
+            aria-busy={save.isPending}
+          >
+            {save.isPending ? "Saving…" : "Save observation"}
+          </Button>
+          {save.isPending && (
+            <p className="field-success" role="status">
+              Saving observation…
+            </p>
           )}
-          <Card className="suggested-check">
-            <p className="check-label"><Sprout size={17} aria-hidden="true" /> Suggested check</p>
-            <h2>Check the soil before watering</h2>
-            <p className="reason">Note which spots still feel damp before you water.</p>
-          </Card>
-          <WeatherPanel />
-        </div>
-        <div className="today-secondary">
-          <form className="observation-form" onSubmit={submit}>
-            <label htmlFor="observation">Observation</label>
-            <Textarea
-              id="observation"
-              aria-describedby="observation-help"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="What do you see in the field?"
-              rows={4}
-              required
-              maxLength={600}
-            />
-            <p id="observation-help" className="form-help">Up to 600 characters.</p>
-            <Button
-              className="field-button"
-              type="submit"
-              aria-disabled={!note.trim() || save.isPending}
-              aria-busy={save.isPending}
-            >
-              {save.isPending ? "Saving…" : "Save observation"}
-            </Button>
-            {save.isPending && <p className="field-success" role="status">Saving observation…</p>}
-            {save.isError && (
-              <p role="alert" className="field-error">
-                {save.error.message}{" "}
-                <Button
-                  type="button"
-                  className="text-button"
-                  onClick={() => note.trim() && save.mutate(note.trim())}
-                >
-                  Try again
-                </Button>
-              </p>
-            )}
-            {save.isSuccess && (
-              <p className="field-success" role="status">
-                Observation saved.
-              </p>
-            )}
-          </form>
-          <section className="journal">
-            <div className="journal-heading">
-              <h2>Field journal</h2>
-              <span>
-                {observations.length}{" "}
-                {observations.length === 1 ? "entry" : "entries"}
-              </span>
-            </div>
-            {observations.length ? (
-              <ol>
-                {observations.map((item) => (
-                  <li key={item.id}>
-                    <p>{item.note}</p>
-                    <time dateTime={item.createdAt}>
-                      {new Intl.DateTimeFormat(undefined, {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      }).format(new Date(item.createdAt))}
-                    </time>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="journal-empty">
-                Your saved observations will appear here.
-              </p>
-            )}
-          </section>
-        </div>
+          {save.isError && (
+            <p role="alert" className="field-error">
+              {save.error.message}{" "}
+              <Button
+                type="button"
+                className="text-button"
+                onClick={() => note.trim() && save.mutate(note.trim())}
+              >
+                Try again
+              </Button>
+            </p>
+          )}
+          {save.isSuccess && (
+            <p className="field-success" role="status">
+              <CheckCircle2 size={17} aria-hidden="true" />{" "}
+              {note.trim()
+                ? "Observation saved. Your new draft is not saved yet."
+                : "Observation saved to your journal."}
+            </p>
+          )}
+        </form>
+        <WeatherPanel />
+        <section className="journal">
+          <div className="journal-heading">
+            <h2>
+              <NotebookPen size={20} aria-hidden="true" /> Field journal
+            </h2>
+            <span>
+              {observations.length}{" "}
+              {observations.length === 1 ? "entry" : "entries"}
+            </span>
+          </div>
+          {observations.length ? (
+            <ol>
+              {observations.map((item) => (
+                <li key={item.id}>
+                  <p>{item.note}</p>
+                  <time dateTime={item.createdAt}>
+                    {new Intl.DateTimeFormat(undefined, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    }).format(new Date(item.createdAt))}
+                  </time>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="journal-empty">
+              Your saved observations will appear here.
+            </p>
+          )}
+        </section>
+        {field.crop.trim().toLowerCase() === "wheat" && (
+          <Link
+            className="wheat-check-link"
+            to="/disease-check"
+            aria-label="Check leaf symptoms"
+            aria-describedby="leaf-check-description"
+          >
+            <Leaf size={20} aria-hidden="true" />
+            <span>
+              <strong>Check leaf symptoms</strong>
+              <small id="leaf-check-description">
+                A quick checklist for wheat
+              </small>
+            </span>
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        )}
       </div>
     </main>
   );
 }
 
-function Fields({ workspace, mainRef }: { workspace: Workspace; mainRef: React.Ref<HTMLElement> }) {
+function Fields({
+  workspace,
+  mainRef,
+}: {
+  workspace: Workspace;
+  mainRef: React.Ref<HTMLElement>;
+}) {
   const { field } = workspace;
   return (
-    <main ref={mainRef} className="field-main fields-screen" id="main-content" tabIndex={-1}>
+    <main
+      ref={mainRef}
+      className="field-main fields-screen"
+      id="main-content"
+      tabIndex={-1}
+    >
       <h1>Fields</h1>
-      <p className="lead">Open {field.name} to see its latest check and notes.</p>
+      <p className="lead">
+        Open {field.name} to see its latest check and notes.
+      </p>
       <Link className="saved-field" to="/">
+        <img
+          className="saved-field-image"
+          src={wheatImage}
+          alt=""
+          width="1600"
+          height="533"
+        />
         <div className="saved-field-top">
           <Sprout size={22} aria-hidden="true" />
           <span>
@@ -455,10 +586,9 @@ export default function FieldExperience() {
   const mainRef = useRef<HTMLElement | null>(null);
   const priorWorkspace = useRef(query.data);
   const priorPath = useRef(location.pathname);
-  const isFields = location
-    .pathname.replace(/\/$/, "")
-    .endsWith("/fields");
-  const isDiseaseCheck = location.pathname.replace(/\/$/, "") === "/disease-check";
+  const isFields = location.pathname.replace(/\/$/, "").endsWith("/fields");
+  const isDiseaseCheck =
+    location.pathname.replace(/\/$/, "") === "/disease-check";
   useEffect(() => {
     const routeChanged = priorPath.current !== location.pathname;
     const sampleOpened = priorWorkspace.current === null && Boolean(query.data);
@@ -469,7 +599,14 @@ export default function FieldExperience() {
   return (
     <Shell>
       {query.isPending ? (
-        <main ref={mainRef} className="field-main state-screen" id="main-content" tabIndex={-1}>Loading your field…</main>
+        <main
+          ref={mainRef}
+          className="field-main state-screen"
+          id="main-content"
+          tabIndex={-1}
+        >
+          Loading your field…
+        </main>
       ) : query.isError ? (
         <LoadError
           message={query.error.message}
@@ -479,18 +616,34 @@ export default function FieldExperience() {
       ) : query.data ? (
         isDiseaseCheck ? (
           query.data.field.crop.trim().toLowerCase() === "wheat" ? (
-            <WheatSymptomCheck mainRef={mainRef} />
+            <WheatSymptomCheck
+              key={query.data.field.id}
+              mainRef={mainRef}
+              fieldId={query.data.field.id}
+              fieldName={query.data.field.name}
+            />
           ) : (
-            <main ref={mainRef} className="field-main state-screen" id="main-content" tabIndex={-1}>
+            <main
+              ref={mainRef}
+              className="field-main state-screen"
+              id="main-content"
+              tabIndex={-1}
+            >
               <h1>Leaf check unavailable</h1>
               <p>This quick checklist is for wheat only.</p>
-              <Link className="wheat-back-link" to="/">Back to Today and journal</Link>
+              <Link className="wheat-back-link" to="/">
+                Back to Today and journal
+              </Link>
             </main>
           )
         ) : isFields ? (
           <Fields workspace={query.data} mainRef={mainRef} />
         ) : (
-          <Today workspace={query.data} mainRef={mainRef} />
+          <Today
+            key={query.data.field.id}
+            workspace={query.data}
+            mainRef={mainRef}
+          />
         )
       ) : (
         <EmptyField mainRef={mainRef} />
@@ -499,9 +652,22 @@ export default function FieldExperience() {
   );
 }
 
-function LoadError({ message, retry, mainRef }: { message: string; retry: () => void; mainRef: React.Ref<HTMLElement> }) {
+function LoadError({
+  message,
+  retry,
+  mainRef,
+}: {
+  message: string;
+  retry: () => void;
+  mainRef: React.Ref<HTMLElement>;
+}) {
   return (
-    <main ref={mainRef} className="field-main state-screen" id="main-content" tabIndex={-1}>
+    <main
+      ref={mainRef}
+      className="field-main state-screen"
+      id="main-content"
+      tabIndex={-1}
+    >
       <h1>Your field didn’t load.</h1>
       <p role="alert">{message}</p>
       <Button className="field-button" onClick={retry}>

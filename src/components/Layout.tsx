@@ -1,17 +1,14 @@
 import { ReactNode } from "react";
 import { Navigation } from "./Navigation";
-
+import "./studio-legacy.css";
 interface LayoutProps {
   children: ReactNode;
 }
-
 export function Layout({ children }: LayoutProps) {
   return (
-    <div className="min-h-screen">
+    <div className="studio-legacy">
       <Navigation />
-      <main className="container mx-auto px-4 py-8 pb-24 md:pb-8">
-        {children}
-      </main>
+      <main className="studio-legacy-content">{children}</main>
     </div>
   );
 }

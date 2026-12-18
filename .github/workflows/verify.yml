@@ -59,3 +59,9 @@ jobs:
           assert payload["model_loaded"] is False, payload
           print(payload)
           PY
+
+      - name: Install browser for guest workflow tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Test responsive guest workflow and accessibility
+        run: npm run test:e2e

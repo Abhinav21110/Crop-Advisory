@@ -1,5 +1,7 @@
 # UI revamp review
 
+Historical review of the preceding design. See [Field Studio verification](FIELD_STUDIO_QA.md) for the current release.
+
 ## Design source
 
 Figma plugin library discovery returned Material 3 and Simple Design System alongside platform-specific kits. Simple Design System was selected for its restrained web components. Button, Textarea Field, Checkbox Field, and Card were imported into the [reference file](https://www.figma.com/design/Ri0bvLTBUZjXX7JcwxxakV/CropCare-UI-revamp).

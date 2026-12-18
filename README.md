@@ -20,7 +20,9 @@ CropCare is a guest field journal for growers. It brings together a live local f
 
 ## Interface design
 
-The guest demo adapts Figma's **Simple Design System** with a desktop navigation column, a single-column phone layout, consistent outlined surfaces, and accessible form controls. The [Figma reference file](https://www.figma.com/design/Ri0bvLTBUZjXX7JcwxxakV/CropCare-UI-revamp) contains imported component references. [DESIGN.md](DESIGN.md) records the tokens, implementation boundaries, and the Figma plan limits encountered during inspection.
+The interface follows the approved **Field Studio** direction, with an evergreen navigation rail, warm surfaces, a wheat field banner, and lime highlights for the next suggested check. The phone layout brings the observation form directly after the check. Account pages and advisory navigation share the same visual language.
+
+Draft observations and checklist selections stay in the current tab across navigation and reload. Saved journal notes use Flask and SQLite. [DESIGN.md](DESIGN.md) explains the interaction decisions, approved concept, and generated imagery. The original [Figma component references](https://www.figma.com/design/Ri0bvLTBUZjXX7JcwxxakV/CropCare-UI-revamp) informed the earlier component exploration.
 
 ## Architecture
 
@@ -88,7 +90,23 @@ npm run build
 .venv/bin/python -m unittest discover -s backend/tests -v
 ```
 
-The [UI revamp test report](docs/design/UI_REVAMP.md) covers the current mobile and desktop browser checks, automated accessibility checks, journal persistence, disease-checker outcomes, and weather failure recovery. The [earlier guest-demo report](docs/LOCAL_QA.md) records the previous design review. The app is currently intended to run locally with both Vite and Flask.
+The [Field Studio test report](docs/design/FIELD_STUDIO_QA.md) covers the current mobile and desktop workflow, draft recovery, failed-save handling, accessibility, and weather failure recovery. The [earlier UI review](docs/design/UI_REVAMP.md) records the preceding design. The [earlier guest-demo report](docs/LOCAL_QA.md) records the previous design review. The app is currently intended to run locally with both Vite and Flask.
+
+### Browser tests
+
+The committed Playwright suite exercises the real local Flask journal API at 320px, 390px, 768px, and 1440px. Weather responses are controlled for repeatable outage and recovery tests. It starts Vite and Flask automatically if they are not already running; create `.venv` with the instructions above first.
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+On Linux with Chromium already installed, skip the browser download and run:
+
+```bash
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e
+```
+
 
 ## Project notes
 

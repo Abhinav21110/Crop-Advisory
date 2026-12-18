@@ -1,6 +1,6 @@
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowRight, Sprout } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   checkWheatSymptoms,
@@ -8,13 +8,40 @@ import {
   type WheatSymptom,
 } from "@/data/wheatSymptoms";
 
-type Props = { mainRef: React.Ref<HTMLElement> };
+type Props = {
+  mainRef: React.Ref<HTMLElement>;
+  fieldId: string;
+  fieldName: string;
+};
 
-export default function WheatSymptomCheck({ mainRef }: Props) {
-  const [selected, setSelected] = useState<WheatSymptom[]>([]);
-  const [result, setResult] = useState<
-    ReturnType<typeof checkWheatSymptoms> | null
-  >(null);
+export default function WheatSymptomCheck({
+  mainRef,
+  fieldId,
+  fieldName,
+}: Props) {
+  const storageKey = `cropcare:wheat-symptoms:${fieldId}`;
+  const [selected, setSelected] = useState<WheatSymptom[]>(() => {
+    try {
+      const stored: unknown = JSON.parse(
+        sessionStorage.getItem(storageKey) ?? "[]",
+      );
+      return Array.isArray(stored)
+        ? wheatSymptoms.map((s) => s.id).filter((id) => stored.includes(id))
+        : [];
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(selected));
+    } catch {
+      /* Checklist also works without storage. */
+    }
+  }, [storageKey, selected]);
+  const [result, setResult] = useState<ReturnType<
+    typeof checkWheatSymptoms
+  > | null>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
 
   const toggle = (id: WheatSymptom) => {
@@ -43,10 +70,13 @@ export default function WheatSymptomCheck({ mainRef }: Props) {
       <Link className="wheat-back-link" to="/">
         <ArrowLeft size={17} aria-hidden="true" /> Back to Today and journal
       </Link>
+      <p className="checker-context">
+        <Sprout size={17} aria-hidden="true" /> {fieldName} · Wheat
+      </p>
       <h1>Check wheat leaf symptoms</h1>
       <p className="lead">
-        Select the signs you can see on one wheat plant. Use any match as a
-        clue for what to check next.
+        Select the signs you can see on one wheat plant. Use any match as a clue
+        for what to check next.
       </p>
 
       <form className="wheat-check-form" onSubmit={submit}>
@@ -66,6 +96,11 @@ export default function WheatSymptomCheck({ mainRef }: Props) {
               </label>
             ))}
           </div>
+          <p className="symptom-help">
+            {selected.length
+              ? `${selected.length} ${selected.length === 1 ? "sign" : "signs"} selected`
+              : "Choose any signs you can see. It’s okay to be unsure."}
+          </p>
         </fieldset>
         <Button className="field-button" type="submit">
           See possible matches
@@ -79,16 +114,19 @@ export default function WheatSymptomCheck({ mainRef }: Props) {
               <h2 ref={resultHeading} tabIndex={-1}>
                 Possible match
                 <span className="wheat-visually-hidden">
-                  {" — "}{result.match.name}
+                  {" — "}
+                  {result.match.name}
                 </span>
               </h2>
               <p className="wheat-candidate">{result.match.name}</p>
               <p>
-                <strong>Why it may fit</strong><br />
+                <strong>Why it may fit</strong>
+                <br />
                 {result.match.evidence}
               </p>
               <p>
-                <strong>What to look for</strong><br />
+                <strong>What to look for</strong>
+                <br />
                 {result.match.lookFor}
               </p>
               <a
@@ -106,11 +144,18 @@ export default function WheatSymptomCheck({ mainRef }: Props) {
               </h2>
               <p>{result.reason}</p>
               <p>
-                <strong>Next check</strong><br />
+                <strong>Next check</strong>
+                <br />
                 {result.lookFor}
               </p>
             </>
           )}
+          <Button asChild className="field-button">
+            <Link to="/">
+              Return to field journal{" "}
+              <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+          </Button>
         </section>
       )}
     </main>

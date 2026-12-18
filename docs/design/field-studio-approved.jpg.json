@@ -1,0 +1,7 @@
+{
+  "approved": true,
+  "direction": "A — Field Studio",
+  "approval": "User selected A and requested mobile usability, UX improvements, full guest verification, and a push to main with no deployment.",
+  "origin": "Image generation design preview from this conversation. A visual target, not a shipped screenshot.",
+  "implementation": "Semantic React components with actual field data and live weather; preview-only example weather is not used as production fallback."
+}

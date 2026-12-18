@@ -6,7 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Leaf, Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Leaf, Mail, Lock, Eye, EyeOff } from 'lucide-react';
+
+import "@/components/studio-legacy.css";
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -40,17 +42,18 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <Card className="card-enhanced backdrop-blur-md bg-white/95 dark:bg-gray-900/95 shadow-2xl border-0">
+    <div className="studio-auth">
+      <Link to="/" className="studio-auth-back"><ArrowLeft size={17}/> Back to field journal</Link>
+      <div className="studio-auth-inner">
+        <Card className="studio-auth-card">
           <CardHeader className="text-center space-y-4">
             <div className="flex justify-center">
-              <div className="p-3 rounded-full bg-gradient-to-br from-primary to-accent">
-                <Leaf className="w-8 h-8 text-white" />
+              <div className="studio-auth-mark">
+                <Leaf className="w-8 h-8" />
               </div>
             </div>
             <div>
-              <CardTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+              <CardTitle className="text-2xl font-bold">
                 Welcome Back
               </CardTitle>
               <CardDescription className="text-muted-foreground mt-2">
@@ -102,6 +105,8 @@ export default function Login() {
                   />
                   <button
                     type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                   >
@@ -131,14 +136,10 @@ export default function Login() {
                 </div>
               </div>
               
-              <Link to="/signup">
-                <Button
+              <Button
                   variant="outline"
                   className="w-full border-border/50 bg-white/30 dark:bg-gray-800/30 hover:bg-white/50 dark:hover:bg-gray-800/50 transition-colors"
-                >
-                  Create Account
-                </Button>
-              </Link>
+                 asChild><Link to="/signup">Create Account</Link></Button>
             </div>
           </CardContent>
         </Card>

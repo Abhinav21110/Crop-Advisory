@@ -58,3 +58,7 @@ venv/
 # Build outputs
 build/
 dist/
+
+# Browser verification artifacts
+/test-results/
+/playwright-report/
