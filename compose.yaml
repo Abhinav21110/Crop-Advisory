@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    environment:
+      POSTGRES_DB: crop_advisory
+      POSTGRES_USER: crop_advisory
+      POSTGRES_PASSWORD: local_crop_advisory
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crop_advisory -d crop_advisory"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  storage:
+    image: rustfs/rustfs@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
+    command: ["/data"]
+    environment:
+      RUSTFS_ACCESS_KEY: local_crop_advisory
+      RUSTFS_SECRET_KEY: local_crop_advisory_secret
+    ports: ["127.0.0.1:59000:9000"]
+    volumes: ["rustfs_data:/data"]
+    healthcheck:
+      test:
+        ["CMD", "curl", "--fail", "--silent", "http://localhost:9000/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  devmail:
+    image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    ports: ["127.0.0.1:51025:1025", "127.0.0.1:58025:8025"]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres_data:
+  rustfs_data:

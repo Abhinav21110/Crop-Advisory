@@ -277,10 +277,13 @@ test("account return paths and responsive advisory navigation", async ({
   await page.reload();
   await page.goto("/#/dashboard");
   await page.locator(".studio-legacy-content").waitFor();
+  // Let the initial route and its closing effect settle before opening the menu.
+  await expect(page.locator(".stagger-children > *").first()).toHaveCSS("opacity", "1");
   const toggle = page.getByRole("button", { name: "Open menu", exact: true });
   if ((page.viewportSize()?.width ?? 0) < 768) {
     await expect(toggle).toBeVisible();
     await toggle.click();
+    await expect(page.getByRole("button", { name: "Close menu", exact: true })).toHaveAttribute("aria-expanded", "true");
   } else {
     await expect(toggle).toBeHidden();
   }

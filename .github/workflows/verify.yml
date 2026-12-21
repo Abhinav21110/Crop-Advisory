@@ -42,7 +42,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: '3.12'
+          python-version: "3.12"
 
       - name: Install backend dependencies
         run: python -m pip install -r backend/requirements.txt
@@ -68,3 +68,36 @@ jobs:
 
       - name: Test responsive guest workflow and accessibility
         run: npm run test:e2e
+
+  foundation:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: postgresql://crop_advisory:local_crop_advisory@127.0.0.1:55432/crop_advisory
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - name: Install workspaces
+        run: npm ci
+      - name: Check shared contracts
+        run: npm run check:domain
+      - name: Check and build Next.js foundation
+        run: npm run check:web
+      - name: Start local infrastructure
+        run: npm run infra:up
+      - name: Generate client and apply foundation migration
+        run: |
+          npm run prisma:generate
+          npm run db:migrate
+      - name: Verify database, storage and mail readiness
+        run: npm run infra:check
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+      - name: Test bilingual foundation in production mode
+        run: npm run test:e2e:web
+      - name: Stop local infrastructure
+        if: always()
+        run: npm run infra:down

@@ -1,10 +1,88 @@
-# CropCare · Field Studio
+# CropCare
 
-A field journal that helps growers remember what happened last time and what to check next. Built with React, TypeScript, Flask, and SQLite. The main workflow works without a model, an API key, or an account.
+A mobile-first field companion for keeping crop observations, concerns and follow-ups together.
 
-**Local project — no public deployment.**
+**Local development only — no public deployment.** The repository currently contains two separate applications:
 
-## What you can do
+| Application            | Address                                 | What works now                                                                                           |
+| ---------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| New Next.js foundation | [localhost:3000](http://localhost:3000) | Responsive English/Hindi preview, sample field selection, concern timeline and temporary writing preview |
+| Existing guest app     | [localhost:8080](http://localhost:8080) | Persistent field records, seasons, journal, tasks, photos, weather and a small wheat symptom checklist   |
+
+The new interface uses **illustrative sample data**. It does not save observations, authenticate users, fetch live weather or synchronize offline. The working guest app and its SQLite records remain intact during migration.
+
+## Run the new foundation
+
+Use Node.js 26, npm and Docker Engine with Compose:
+
+```bash
+npm ci
+npm run dev:new
+```
+
+This creates `.env` from the development-only `.env.example` if missing, starts the local services, generates Prisma Client, applies the foundation migration, checks real service readiness and starts Next.js on [localhost:3000](http://localhost:3000). Existing environment files are preserved. Initial container downloads need internet access.
+
+The loopback-only services are PostgreSQL on `55432`, S3-compatible RustFS storage on `59000`, and Mailpit SMTP on `51025` (inbox [localhost:58025](http://localhost:58025)). Development credentials are in `.env.example`; these defaults are for local use. The foundation migration only creates an infrastructure check table. Account and farm-data tables are not implemented yet.
+
+Ctrl+C stops the web process. Stop the infrastructure separately with `npm run infra:down`; named volumes are retained. If port 3000 is occupied, the runner explains how to stop or use the existing preview.
+
+To explore the interface without starting infrastructure:
+
+```bash
+npm run dev:web
+```
+
+### Check the new stack
+
+```bash
+npm run check:domain       # strict shared contracts + Vitest
+npm run check:web          # ESLint, Next type generation, strict TS, Vitest, production build
+npm run infra:check        # migrated Postgres query + storage/mail HTTP readiness
+npx playwright install chromium
+npm run test:e2e:web       # English/Hindi, keyboard, accessibility and four viewport sizes
+```
+
+`infra:check` requires the services and migration started by `dev:new`. The browser suite tests the preview's actual limits: temporary notes clear on reload and never create API writes. The API liveness route is `/api/health`; it does not claim database readiness or live farm features.
+
+Verified locally on 22 December 2026: **20 foundation browser checks, 52 legacy guest browser checks, 24 backend tests and 18 unit tests** passed. Both applications build; the new workspace passes strict TypeScript and ESLint. Legacy lint retains nine existing Fast Refresh warnings. PostgreSQL migration, object-storage readiness, mail readiness, clean dependency installation and runner shutdown were checked too. Viewport/accessibility automation is not a substitute for outdoor phone testing, farmer trials or fluent Hindi review.
+
+### New architecture
+
+```mermaid
+flowchart LR
+  Web[Next.js App Router · React · strict TypeScript] --> Messages[English / Hindi resources]
+  Workspace[npm workspaces] --> Web
+  Workspace --> Domain[Shared Zod contracts · tested foundation]
+  Prisma[Prisma schema + migration] --> Postgres[(Local PostgreSQL)]
+  Runner[Local development runner] --> Web
+  Runner --> Prisma
+  Runner --> Storage[Private S3-compatible RustFS]
+  Runner --> Mail[Development mail inbox]
+```
+
+`apps/web` holds the replacement app and accessible UI; `packages/domain` holds browser-safe record contracts; `prisma` holds database configuration and versioned migrations. The existing `src` and `backend` application remains separate. Local-first synchronization, server-backed accounts and application media services are future work, not hidden behind sample results.
+
+### New interface
+
+The [Osler reference by strangehelix for UI8](https://dribbble.com/shots/23822889-osler-Web-UI-AI-Telehealth-Telemedicine-Website) informs the soft surfaces, deep green, lime accents, rounded controls and locally served Nunito typography. Noto Sans Devanagari supports Hindi. Font files and their licenses come from the installed Fontsource packages and are bundled locally. This is an adaptation for field work; no proprietary medical artwork or claims are copied, and exact template parity is not claimed.
+
+| Desktop foundation                                                                                             | Mobile foundation                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| ![CropCare foundation with sample visits, concern and selected field](docs/screenshots/foundation-desktop.jpg) | ![CropCare mobile foundation with a large observation action and labeled navigation](docs/screenshots/foundation-mobile.jpg) |
+
+[Hindi mobile preview](docs/screenshots/foundation-hindi.jpg)
+
+### Access over Tailscale
+
+With the new local app running:
+
+```bash
+npm run dev:tailnet:web
+```
+
+Open the printed tailnet-only HTTP address on another connected device. The existing `npm run dev:tailnet` still forwards the legacy app on port 8080. Neither command opens a public tunnel. The current HTTP forwarder is for browsing; it does not establish the secure context needed for future service workers, camera or microphone features. Those require a trusted HTTPS setup.
+
+## Working legacy guest app
 
 - **Manage real fields:** add, edit, archive, and restore fields. Search for a town, confirm its location, or enter a location manually. Area, sowing date, and crop stage are optional.
 - **Keep crop history:** start a new crop season without losing earlier visits; filter the journal by season and visit type.
@@ -15,7 +93,7 @@ A field journal that helps growers remember what happened last time and what to 
 - **Check wheat symptoms:** a small, transparent checklist returns a possible match or **Unsure**. Review and save the result as a leaf-concern entry. It does not diagnose a disease or recommend treatment.
 - **Export records:** download observations and tasks as CSV for a field or the whole workspace through the API.
 
-## Try it locally
+## Run the legacy guest app
 
 Use Node.js 26 and Python 3.12. From the repository root:
 
@@ -67,7 +145,7 @@ Each browser/device has its own guest workspace. Tailnet access does not add acc
 
 ![Wheat symptom checklist with a reviewed journal note](docs/screenshots/wheat-symptom-check.jpg)
 
-## Architecture
+## Legacy architecture
 
 ```mermaid
 flowchart LR
@@ -102,7 +180,7 @@ Photo uploads are checked by decoding the image, bounded by file size and pixel 
 | `GET /api/fields/:id/photos`                  | Dated photo history                                    |
 | `GET /api/workspace/export?fieldId=…`         | Download CSV records                                   |
 
-## Quality checks
+## Legacy quality checks
 
 ```bash
 npm run check
@@ -118,7 +196,7 @@ Coverage includes migration, ownership, validation, duplicate retries, field sep
 
 ## Product and design decisions
 
-The UI follows the user-selected [Positivus Figma reference](https://www.figma.com/community/file/1230604708032389430/positivus-landing-page-design) by Olga Averchenko: lime, ink and white, locally hosted Space Grotesk, outlined rounded panels and solid offset shadows. The working screens preserve native labeled controls, keyboard focus and a phone-first task order. This adapts the landing-page visual language to a field journal; it does not reproduce agency content or claim pixel parity with an inspected Figma node. [Design system](DESIGN.md) · [Redesign brief](docs/design/POSITIVUS.md) · [Redesign verification and open design-tool findings](docs/design/POSITIVUS_QA.md)
+The existing guest UI retains its [Positivus reference](https://www.figma.com/community/file/1230604708032389430/positivus-landing-page-design). The new foundation above adopts Osler. Keeping these apps separate lets the replacement progress while the journal remains usable.
 
 The wheat checklist cites [SDSU Extension](https://extension.sdstate.edu/stripe-rust-and-leaf-rust-developing-winter-wheat) and [UC IPM](https://ipm.ucanr.edu/agriculture/small-grains/powdery-mildew/). Weather and location search come from [Open-Meteo](https://open-meteo.com/); weather attribution is displayed in the interface.
 
@@ -128,4 +206,4 @@ The wheat checklist cites [SDSU Extension](https://extension.sdstate.edu/stripe-
 
 This is a local guest workspace, not a production farm service. Keep its cookie to retain access; clearing cookies loses access to the guest records. Export is a readable backup, not an account-recovery or re-import feature. A manually entered location without coordinates has no forecast. Browser text drafts are not an offline sync queue.
 
-Server-backed accounts/recovery, offline synchronization, reviewed local-language support, and grower field trials remain on the [roadmap](docs/NEXT_FEATURES.md). The account/advisory area is an earlier browser-local demo and is separate from the verified field workflow. Forecasts and symptom matches are context for observation, not agronomic instructions. Automated viewport/accessibility tests do not establish physical-device usability or farmer validation. No impact figures or model-accuracy claims are invented.
+Server-backed accounts/recovery, offline synchronization, reviewed local-language support, and grower field trials remain future work. The account/advisory area is an earlier browser-local demo and is separate from the verified field workflow. Forecasts and symptom matches are context for observation, not agronomic instructions. Automated viewport/accessibility tests do not establish physical-device usability or farmer validation. No impact figures or model-accuracy claims are invented.

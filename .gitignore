@@ -92,4 +92,5 @@ out/
 !.env.example
 coverage/
 apps/web/generated/
+apps/web/next-env.d.ts
 /test-results-web/
