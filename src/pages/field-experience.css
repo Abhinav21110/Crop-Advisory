@@ -1,33 +1,31 @@
-/* Field Studio — approved concept A, built as semantic responsive UI. */
 .field-app {
-  --farm: #145334;
-  --farm-deep: #073725;
-  --sage: #f0f6cc;
-  --paper: #faf9f5;
-  --ink: #14251d;
-  --muted: #58665d;
-  --rule: #e3e7df;
-  --surface: #fffefa;
-  --radius: 18px;
+  --lime: #b9ff66;
+  --ink: #191a23;
+  --muted: #4d4e55;
+  --gray: #f3f3f3;
+  --line: #191a23;
+  --surface: #fff;
+  --radius: 28px;
   min-height: 100vh;
-  padding-left: 224px;
-  background: var(--paper);
+  background: #fff;
   color: var(--ink);
   font:
-    16px/1.5 Inter,
+    16px/1.5 "Space Grotesk",
+    system-ui,
     sans-serif;
-  text-align: left;
   color-scheme: light;
-  accent-color: var(--farm);
-  caret-color: var(--farm);
-  scrollbar-color: #a9bba3 var(--paper);
+  accent-color: var(--ink);
+  caret-color: var(--ink);
+  scrollbar-color: #a6a6aa #f3f3f3;
 }
-.field-app * {
+.field-app *,
+.field-app *::before,
+.field-app *::after {
   box-sizing: border-box;
 }
 .field-app ::selection {
-  background: #deeea1;
-  color: var(--farm-deep);
+  background: var(--lime);
+  color: var(--ink);
 }
 .field-app h1,
 .field-app h2,
@@ -36,14 +34,14 @@
   text-wrap: balance;
 }
 .field-app a {
-  text-underline-offset: 5px;
+  text-underline-offset: 4px;
 }
 .field-app svg {
   flex-shrink: 0;
 }
 .field-app :focus-visible {
-  outline: 3px solid #4b7b24;
-  outline-offset: 4px;
+  outline: 3px solid #426b12;
+  outline-offset: 3px;
 }
 .field-app main:focus:not(:focus-visible) {
   outline: none;
@@ -55,105 +53,112 @@
   left: 8px;
   padding: 12px 18px;
   border-radius: 8px;
-  background: #e0f19b;
-  color: #073725;
+  background: var(--lime);
+  color: var(--ink);
   transform: translateY(-160%);
 }
 .skip-link:focus {
   transform: translateY(0);
 }
 .field-header {
-  position: fixed;
-  inset: 0 auto 0 0;
+  position: sticky;
+  top: 0;
   z-index: 30;
-  width: 224px;
-  display: flex;
-  flex-direction: column;
-  padding: 30px 18px 24px;
-  overflow-y: auto;
-  background: var(--farm-deep);
-  color: #f5f9ed;
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: 30px;
+  min-height: 86px;
+  padding: 14px clamp(20px, 5vw, 72px);
+  background: #fff;
+  border-bottom: 1px solid #e6e6e8;
 }
 .field-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 8px;
-  color: #fff;
+  gap: 9px;
+  min-height: 48px;
+  color: var(--ink);
   text-decoration: none;
-  font-size: 23px;
+  font-size: 25px;
   font-weight: 700;
   letter-spacing: -0.035em;
 }
 .field-mark {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 36px;
-  border-radius: 11px 3px 11px 3px;
-  background: #d9ed80;
-  color: #103e22;
+  width: 42px;
+  height: 42px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--ink);
 }
 .workspace-label {
   display: flex;
   align-items: center;
-  gap: 9px;
-  margin: 40px 12px 14px;
-  color: #b9cfbb;
-  font-size: 13px;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
 }
 .field-header nav {
-  display: grid;
+  display: flex;
+  align-items: center;
   gap: 8px;
 }
 .field-header nav a {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 13px;
-  min-height: 50px;
-  padding: 12px 16px;
-  border-radius: 11px;
-  color: #eaf3e8;
-  font-size: 15px;
+  gap: 9px;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  color: var(--ink);
   font-weight: 600;
   text-decoration: none;
 }
 .field-header nav a:hover {
-  background: #174d35;
+  border-color: var(--ink);
 }
 .field-header nav a.active {
-  background: #d9ed80;
-  color: #163c22;
-}
-.field-header :focus-visible {
-  outline-color: #d9ed80;
+  border-color: var(--ink);
+  background: var(--lime);
 }
 .sidebar-bottom {
-  margin-top: auto;
-  padding: 24px 10px 0;
-  border-top: 1px solid #2a5540;
+  display: block;
 }
-.sidebar-bottom p {
-  margin: 0 0 12px;
-  color: #b9cfbb;
-  font-size: 13px;
-  line-height: 1.7;
+.sidebar-bottom > p {
+  display: none;
 }
-.legacy-link {
+.sidebar-bottom .legacy-link {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: #eaf3e8;
-  font-size: 13px;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px solid var(--ink);
+  border-radius: 14px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.sidebar-bottom .legacy-link small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+.field-header nav {
+  justify-self: end;
 }
 .field-workspace-bar {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 8px 16px;
+  max-width: 1320px;
+  margin: 0 auto;
   padding: 22px 36px 0;
   color: var(--muted);
   font-size: 13px;
@@ -166,13 +171,12 @@
   width: 100%;
   max-width: 1320px;
   margin: 0 auto;
-  padding: 26px 36px 56px;
+  padding: 24px 36px 64px;
 }
 .field-main h1 {
   margin: 0 0 10px;
-  color: var(--ink);
-  font-size: clamp(28px, 2.5vw, 38px);
-  line-height: 1.22;
+  font-size: clamp(34px, 4vw, 56px);
+  line-height: 1.08;
   font-weight: 700;
   letter-spacing: -0.035em;
 }
@@ -181,7 +185,7 @@
   margin: 0;
   color: var(--muted);
   font-size: 16px;
-  line-height: 1.65;
+  line-height: 1.6;
 }
 .field-app .field-button {
   display: inline-flex;
@@ -190,33 +194,55 @@
   gap: 10px;
   min-height: 48px;
   height: auto;
-  padding: 13px 22px;
-  margin-top: 22px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--farm);
+  padding: 12px 22px;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--ink);
   color: #fff;
   font:
-    600 15px/1.4 Inter,
+    600 15px/1.4 "Space Grotesk",
+    system-ui,
     sans-serif;
   white-space: normal;
   cursor: pointer;
-  box-shadow: none;
-  transition: background-color 0.15s ease;
+  box-shadow: 0 5px 0 var(--ink);
+  transition:
+    transform 0.16s ease,
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+.field-app .secondary-button {
+  min-height: 48px;
+  height: auto;
+  padding: 12px 22px;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+  background: white;
+  color: var(--ink);
+  white-space: normal;
+  font:
+    600 15px/1.4 "Space Grotesk",
+    system-ui,
+    sans-serif;
+}
+.field-app .secondary-button:hover {
+  background: var(--lime);
 }
 .field-app .field-button:hover {
-  background: var(--farm-deep);
+  transform: translateY(-2px);
+  background: var(--lime);
+  color: var(--ink);
+}
+.field-app .field-button:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 var(--ink);
 }
 .field-app .field-button:disabled,
 .field-app .field-button[aria-disabled="true"] {
-  background: #e5e9df;
-  color: #54634f;
+  background: #e4e4e6;
+  color: #56565b;
   opacity: 1;
   cursor: not-allowed;
-}
-.field-app .field-button:focus-visible {
-  outline: 3px solid #4b7b24;
-  outline-offset: 4px;
   box-shadow: none;
 }
 .field-mobile-footer {
@@ -226,42 +252,42 @@
   position: relative;
   display: grid;
   grid-template-columns: 1.1fr 1fr;
-  min-height: 168px;
+  min-height: 210px;
   padding: 0;
-  margin-bottom: 28px;
+  margin: 0 0 34px;
   overflow: hidden;
-  border: 0;
-  border-radius: 20px;
-  background: var(--farm-deep);
+  border: 1.5px solid var(--ink);
+  border-radius: 32px;
+  background: var(--ink);
   color: #fff;
-  box-shadow: none;
+  box-shadow: 0 5px 0 var(--ink);
 }
 .field-context-copy {
   z-index: 1;
-  padding: 28px 30px;
+  padding: 30px 34px;
 }
 .field-context-title h2 {
   margin: 0;
   color: #fff;
-  font-size: clamp(28px, 3vw, 40px);
+  font-size: clamp(30px, 3vw, 44px);
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.03em;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
 }
 .field-location {
   display: flex;
   align-items: center;
   gap: 7px;
   margin: 9px 0 0;
-  color: #e1ecdb;
+  color: #eee;
   font-size: 14px;
 }
 .field-crop {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  margin-top: 15px;
+  gap: 10px;
+  margin-top: 16px;
   font-size: 13px;
   font-weight: 600;
 }
@@ -271,16 +297,18 @@
   gap: 6px;
 }
 .field-context .field-crop span + span {
-  padding: 3px 11px;
-  border-radius: 30px;
-  background: #d9ed80;
-  color: #183d23;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--lime);
+  color: var(--ink);
 }
 .field-photo {
   position: relative;
+  display: grid;
+  place-items: center;
   min-width: 0;
   overflow: hidden;
-  border-radius: 75px 0 0 0;
+  color: var(--lime);
 }
 .field-photo img {
   width: 100%;
@@ -292,20 +320,30 @@
   position: absolute;
   right: 10px;
   bottom: 8px;
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: #073725;
-  color: #edf4e5;
-  font-size: 10px;
+  padding: 4px 8px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 11px;
 }
 .today-intro {
   margin-bottom: 24px;
+}
+.today-intro h1 {
+  display: inline;
+  box-decoration-break: clone;
+  background: var(--lime);
+  border-radius: 7px;
+  padding: 0 7px;
+}
+.today-intro .lead {
+  margin-top: 16px;
 }
 .today-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: start;
-  gap: 24px;
+  gap: 22px;
 }
 .suggested-check,
 .weather-panel,
@@ -315,49 +353,42 @@
 .wheat-check-form,
 .wheat-result {
   padding: 24px;
-  border: 1px solid var(--rule);
+  border: 1.5px solid var(--ink);
   border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: 0 5px 0 var(--ink);
 }
 .field-app .suggested-check {
-  border: 0;
-  background: var(--sage);
+  background: var(--lime);
   color: var(--ink);
-  box-shadow: none;
 }
 .suggested-check h2 {
   margin: 0;
-  color: #173a23;
-  font-size: 26px;
-  line-height: 1.3;
+  color: var(--ink);
+  font-size: 25px;
+  line-height: 1.25;
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.035em;
 }
 .reason {
   margin: 12px 0 0;
-  color: #405438;
+  color: #292a31;
   font-size: 15px;
-  line-height: 1.65;
+  line-height: 1.6;
 }
 .field-app .record-link {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  height: auto;
   min-height: 44px;
   margin: 14px 0 -5px;
   padding: 8px 0;
   background: transparent;
-  color: #183e26;
+  color: var(--ink);
   font-size: 14px;
   font-weight: 650;
   text-decoration: underline;
-  text-underline-offset: 4px;
   border-radius: 4px;
-}
-.field-app .record-link:hover {
-  background: transparent;
-  color: #08331b;
 }
 .weather-panel {
   font-variant-numeric: tabular-nums;
@@ -378,15 +409,18 @@
   font-size: 18px;
   font-weight: 650;
 }
-.weather-panel h3 svg {
-  color: #8b6b00;
+.weather-place,
+.weather-values span,
+.weather-meta,
+.journal-heading span,
+.journal-empty {
+  color: var(--muted);
 }
 .weather-place {
   display: flex;
   align-items: center;
   gap: 5px;
   margin: 0;
-  color: var(--muted);
   font-size: 12px;
 }
 .weather-values {
@@ -403,10 +437,10 @@
 }
 .weather-values div + div {
   padding-left: 20px;
-  border-left: 1px solid var(--rule);
+  border-left: 1px solid #d2d2d5;
 }
-.weather-values span {
-  color: var(--muted);
+.weather-values span,
+.weather-meta {
   font-size: 12px;
   line-height: 1.5;
 }
@@ -421,15 +455,12 @@
   display: grid;
   gap: 6px;
   padding-top: 14px;
-  border-top: 1px solid var(--rule);
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
+  border-top: 1px solid #d2d2d5;
 }
-.weather-meta a {
-  display: inline-block;
-  padding: 5px 0;
-  color: var(--farm-deep);
+.weather-meta a,
+.field-app .text-button,
+.wheat-result > a {
+  color: var(--ink);
 }
 .weather-state {
   display: flex;
@@ -443,15 +474,13 @@
 }
 .field-app .weather-retry {
   min-height: 44px;
-  height: auto;
   padding: 10px 16px;
-  border: 1px solid #a0b19a;
-  border-radius: 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
   background: white;
-  color: var(--farm-deep);
-  font:
-    600 14px/1.4 Inter,
-    sans-serif;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
   cursor: pointer;
 }
 .observation-form label {
@@ -460,27 +489,29 @@
   font-size: 20px;
   font-weight: 650;
 }
-.field-app .observation-form textarea {
+.field-app .observation-form textarea,
+.field-app select,
+.field-app .field-editor input,
+.field-app .wheat-result textarea {
   width: 100%;
-  min-height: 130px;
-  border: 1px solid #9da995;
-  border-radius: 10px;
-  padding: 14px;
-  background: white;
+  min-width: 0;
+  min-height: 48px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #fff;
   color: var(--ink);
   font:
-    16px/1.6 Inter,
+    16px/1.5 "Space Grotesk",
+    system-ui,
     sans-serif;
+}
+.field-app .observation-form textarea {
+  min-height: 130px;
   resize: vertical;
-  box-shadow: none;
 }
 .field-app .observation-form textarea::placeholder {
-  color: #63715e;
-}
-.field-app .observation-form textarea:focus-visible {
-  outline: 3px solid #4b7b24;
-  outline-offset: 3px;
-  box-shadow: none;
+  color: #606168;
 }
 .form-help {
   display: flex;
@@ -506,16 +537,15 @@
   align-items: flex-start;
   gap: 8px;
   margin: 16px 0 0;
-  color: var(--farm);
+  color: #24551b;
   font-size: 14px;
 }
 .field-app .text-button {
   display: inline;
-  height: auto;
+  min-height: 44px;
   padding: 8px;
   border: 0;
   background: transparent;
-  color: var(--farm-deep);
   text-decoration: underline;
   font: inherit;
   font-weight: 600;
@@ -536,16 +566,11 @@
   font-size: 20px;
   font-weight: 650;
 }
-.journal-heading h2 svg {
-  color: var(--farm);
-}
 .journal-heading span {
-  color: var(--muted);
   font-size: 12px;
 }
 .journal-empty {
   margin: 18px 0 0;
-  color: var(--muted);
   font-size: 14px;
   line-height: 1.65;
 }
@@ -556,7 +581,7 @@
 }
 .journal li {
   padding: 20px 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid #dddde0;
 }
 .journal li:last-child {
   padding-bottom: 0;
@@ -580,11 +605,12 @@
   gap: 13px;
   min-height: 72px;
   padding: 15px 18px;
-  border: 1px solid #dce5bd;
-  border-radius: 14px;
-  color: var(--farm-deep);
-  background: #f5f8e8;
+  border: 1.5px solid var(--ink);
+  border-radius: 20px;
+  color: var(--ink);
+  background: var(--gray);
   text-decoration: none;
+  box-shadow: 0 5px 0 var(--ink);
 }
 .wheat-check-link span {
   flex: 1;
@@ -597,11 +623,8 @@
 .wheat-check-link small {
   display: block;
   margin-top: 2px;
-  color: #586642;
+  color: #44454c;
   font-size: 12px;
-}
-.wheat-check-link:hover {
-  border-color: #7d994a;
 }
 .fields-screen .lead {
   margin-bottom: 28px;
@@ -612,21 +635,19 @@
 }
 .field-app .empty-copy {
   padding: 52px;
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: none;
+  background: var(--gray);
 }
 .empty-copy::before {
   content: "";
   display: block;
   height: 150px;
   margin: -52px -52px 32px;
-  border-radius: 17px 17px 0 0;
-  background: var(--farm-deep) url("../assets/field-studio-wheat.webp") center
-    55% / cover;
+  border-bottom: 1.5px solid var(--ink);
+  border-radius: 26px 26px 0 0;
+  background: var(--lime);
 }
 .empty-sprout {
-  color: var(--farm);
+  color: var(--ink);
   margin-bottom: 20px;
 }
 .state-screen {
@@ -654,7 +675,7 @@
   align-items: center;
   gap: 8px;
   margin: 0 0 13px;
-  color: var(--farm);
+  color: var(--ink);
   font-size: 14px;
   font-weight: 600;
 }
@@ -683,26 +704,25 @@
   gap: 14px;
   min-height: 58px;
   padding: 14px 16px;
-  border: 1px solid var(--rule);
-  border-radius: 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
   color: var(--ink);
   font-size: 15px;
   line-height: 1.6;
   cursor: pointer;
 }
 .wheat-symptom-option:hover {
-  background: var(--paper);
+  background: var(--gray);
 }
 .wheat-symptom-option:has(input:checked) {
-  background: var(--sage);
-  border-color: #819b4f;
+  background: var(--lime);
 }
 .wheat-symptom-option input {
   flex: 0 0 auto;
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--farm);
+  accent-color: var(--ink);
 }
 .symptom-help {
   margin: 16px 0 0;
@@ -725,7 +745,7 @@
 }
 .wheat-result .wheat-candidate {
   margin-top: 8px;
-  color: var(--farm-deep);
+  color: var(--ink);
   font-size: 26px;
   font-weight: 650;
 }
@@ -740,7 +760,6 @@
   align-items: center;
   min-height: 44px;
   margin-top: 20px;
-  color: var(--farm-deep);
 }
 .wheat-result > a.field-button {
   display: flex;
@@ -759,175 +778,6 @@
   white-space: nowrap;
   border: 0;
 }
-@media (max-width: 1100px) {
-  .field-app {
-    padding-left: 200px;
-  }
-  .field-header {
-    width: 200px;
-    padding-inline: 14px;
-  }
-  .field-main {
-    padding: 26px 24px 48px;
-  }
-  .field-workspace-bar {
-    padding-inline: 24px;
-  }
-  .field-context-copy {
-    padding: 24px;
-  }
-  .today-grid {
-    gap: 20px;
-  }
-}
-@media (max-width: 900px) {
-  .today-grid {
-    grid-template-columns: 1fr;
-  }
-  .field-app .field-context {
-    grid-template-columns: 1.2fr 0.8fr;
-  }
-  .field-context-copy {
-    padding: 24px 20px;
-  }
-}
-@media (max-width: 680px) {
-  .field-app {
-    padding-left: 0;
-  }
-  .field-header {
-    position: static;
-    width: auto;
-    padding: 14px 18px 12px;
-    gap: 13px;
-  }
-  .field-brand {
-    align-self: flex-start;
-    padding: 0;
-    font-size: 21px;
-  }
-  .workspace-label,
-  .sidebar-bottom,
-  .field-workspace-bar {
-    display: none;
-  }
-  .field-header nav {
-    display: flex;
-    gap: 10px;
-  }
-  .field-header nav a {
-    justify-content: center;
-    flex: 1;
-    min-height: 44px;
-    padding: 10px 16px;
-    font-size: 14px;
-  }
-  .field-main {
-    padding: 20px 18px 32px;
-  }
-  .field-app .field-context {
-    grid-template-columns: 1fr;
-    min-height: 0;
-    margin-bottom: 22px;
-    border-radius: 16px;
-  }
-  .field-context-copy {
-    padding: 22px;
-  }
-  .field-context-title h2 {
-    font-size: 30px;
-  }
-  .field-photo {
-    position: absolute;
-    inset: 0;
-    display: block;
-    border-radius: 0;
-    opacity: 0.2;
-  }
-  .field-photo > span {
-    display: none;
-  }
-  .field-main h1 {
-    font-size: 28px;
-  }
-  .lead {
-    font-size: 15px;
-  }
-  .today-intro {
-    margin-bottom: 20px;
-  }
-  .today-grid {
-    gap: 18px;
-  }
-  .suggested-check,
-  .weather-panel,
-  .observation-form,
-  .journal,
-  .wheat-check-form,
-  .wheat-result {
-    padding: 20px;
-    border-radius: 16px;
-  }
-  .field-app .field-button {
-    width: 100%;
-    min-height: 50px;
-  }
-  .suggested-check h2 {
-    font-size: 24px;
-  }
-  .weather-values strong {
-    font-size: 30px;
-  }
-  .field-mobile-footer {
-    display: flex;
-    justify-content: center;
-    padding: 0 18px 24px;
-  }
-  .field-mobile-footer a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    color: var(--muted);
-    font-size: 12px;
-  }
-  .empty-screen {
-    padding-top: 30px;
-  }
-  .field-app .empty-copy {
-    padding: 28px;
-  }
-  .empty-copy::before {
-    height: 100px;
-    margin: -28px -28px 24px;
-  }
-  .wheat-back-link {
-    margin-bottom: 16px;
-  }
-  .wheat-symptom-option {
-    gap: 12px;
-    padding: 12px;
-    font-size: 15px;
-  }
-  .wheat-check-form legend {
-    font-size: 17px;
-  }
-  .wheat-result .wheat-candidate {
-    font-size: 24px;
-  }
-  .wheat-result > a.field-button {
-    width: 100%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .field-app *,
-  .field-app *::before,
-  .field-app *::after {
-    transition: none !important;
-    animation: none !important;
-    scroll-behavior: auto !important;
-  }
-}
-/* Keep the DOM and phone reading order focused on the primary journal task. */
 .today-grid {
   grid-template-areas: "check observation" "weather journal" "symptoms journal";
 }
@@ -954,26 +804,14 @@
 .today-grid > .wheat-check-link {
   grid-area: symptoms;
 }
-@media (max-width: 900px) {
-  .today-grid {
-    grid-template-areas: "check" "observation" "weather" "journal" "symptoms";
-  }
-}
-.legacy-link small {
-  display: block;
-  margin-top: 3px;
-  color: #b9cfbb;
-  font-size: 11px;
-}
-
-/* Task-first field workspace */
 .followup-panel,
 .field-manager {
-  margin: 26px 0;
+  margin: 24px 0;
   padding: 24px;
-  border: 1px solid var(--rule);
-  border-radius: 16px;
-  background: #fffefa;
+  border: 1.5px solid var(--ink);
+  border-radius: 26px;
+  background: var(--gray);
+  box-shadow: 0 5px 0 var(--ink);
 }
 .section-heading,
 .followup-item-heading {
@@ -989,7 +827,7 @@
   gap: 9px;
   margin: 0;
   color: var(--ink);
-  font-size: 22px;
+  font-size: 24px;
 }
 .section-heading p {
   margin: 7px 0 0;
@@ -1005,9 +843,9 @@
 }
 .followup-item {
   padding: 16px;
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-  background: #fff;
+  border: 1.5px solid var(--ink);
+  border-radius: 18px;
+  background: white;
 }
 .followup-item strong {
   font-size: 16px;
@@ -1020,10 +858,10 @@
 .task-status {
   display: inline-block;
   margin-right: 8px;
-  padding: 3px 9px;
-  border-radius: 99px;
-  background: #edf2e7;
-  color: #344e30;
+  padding: 4px 10px;
+  border-radius: 14px;
+  background: var(--lime);
+  color: var(--ink);
   font-weight: 650;
 }
 .task-status.is-overdue {
@@ -1038,8 +876,9 @@
   gap: 12px;
   margin-top: 18px;
   padding: 16px;
-  border-radius: 12px;
-  background: #f4f5ed;
+  border: 1.5px solid var(--ink);
+  border-radius: 18px;
+  background: white;
 }
 .task-create-form label,
 .task-editor label,
@@ -1054,18 +893,18 @@
 .task-editor input,
 .task-editor textarea,
 .field-manager input {
-  box-sizing: border-box;
   width: 100%;
   min-width: 0;
   min-height: 46px;
   padding: 10px 12px;
-  border: 1px solid #aeb8a6;
-  border-radius: 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
   background: white;
   color: var(--ink);
   font: inherit;
 }
-.task-editor {
+.task-editor,
+.field-manager form {
   grid-template-columns: 1fr;
 }
 .reschedule-row {
@@ -1076,8 +915,8 @@
 .followup-empty {
   margin: 18px 0 0;
   padding: 18px;
-  border-radius: 10px;
-  background: #f4f5ed;
+  border-radius: 14px;
+  background: white;
   color: var(--muted);
   line-height: 1.6;
 }
@@ -1085,18 +924,15 @@
   margin-top: 16px;
 }
 .completed-tasks summary {
-  min-height: 44px;
   display: flex;
   align-items: center;
+  min-height: 44px;
   cursor: pointer;
   font-weight: 650;
 }
-.field-manager > button {
-  margin: 12px 0;
-}
 .field-manager article {
   padding: 16px 0;
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid #d2d2d5;
 }
 .field-manager article h3 {
   margin: 0 0 6px;
@@ -1114,71 +950,15 @@
   gap: 12px;
   margin-top: 14px;
   padding: 18px;
-  border-radius: 12px;
-  background: #f4f5ed;
-}
-.field-manager form > button[type="button"] {
-  min-height: 44px;
+  border: 1.5px solid var(--ink);
+  border-radius: 18px;
+  background: white;
 }
 .field-manager button,
-.followup-panel button {
+.followup-panel button,
+.field-app button {
   min-height: 44px;
 }
-.field-manager input[type="checkbox"] {
-  width: 20px;
-  min-height: 20px;
-}
-@media (max-width: 680px) {
-  .followup-panel,
-  .field-manager {
-    margin: 18px 0;
-    padding: 18px;
-  }
-  .section-heading,
-  .followup-item-heading {
-    align-items: flex-start;
-  }
-  .section-heading {
-    flex-direction: column;
-  }
-  .section-heading > button {
-    width: 100%;
-  }
-  .task-create-form {
-    grid-template-columns: 1fr;
-  }
-  .reschedule-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .reschedule-row button {
-    width: 100%;
-  }
-  .field-manager article > div {
-    display: grid;
-    grid-template-columns: 1fr;
-  }
-  .field-manager article > button {
-    margin: 4px 5px 4px 0;
-  }
-}
-@media (max-width: 360px) {
-  .followup-panel,
-  .field-manager {
-    padding: 14px;
-  }
-  .followup-item {
-    padding: 12px;
-  }
-  .followup-item-heading {
-    flex-direction: column;
-  }
-  .section-heading h2 {
-    font-size: 20px;
-  }
-}
-
-/* Working controls use the same visual vocabulary as the journal. */
 .field-app .workspace-toolbar {
   display: flex;
   align-items: flex-end;
@@ -1189,22 +969,9 @@
 .field-app .workspace-toolbar label {
   display: grid;
   gap: 6px;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 650;
-  color: var(--muted);
-}
-.field-app select,
-.field-app .field-editor input,
-.field-app .wheat-result textarea {
-  min-width: 0;
-  min-height: 48px;
-  border: 1px solid #aeb8a6;
-  border-radius: 10px;
-  padding: 10px 12px;
-  background: #fff;
-  color: var(--ink);
-  font: inherit;
-  font-size: 16px;
 }
 .field-app #field-switcher {
   min-width: 260px;
@@ -1215,35 +982,15 @@
   align-items: center;
   gap: 8px;
   min-height: 48px;
-  color: var(--farm);
+  color: var(--ink);
   font-size: 14px;
   font-weight: 650;
-  text-decoration: none;
-}
-.field-app .export-link:hover {
   text-decoration: underline;
 }
-.field-app .secondary-button {
-  border: 1px solid #bac6b7;
-  background: #fffefa;
-  color: var(--farm-deep);
-  min-height: 46px;
-  gap: 8px;
-}
-.field-app .secondary-button:hover {
-  background: #ecf1e5;
-}
-.field-app .empty-actions {
+.field-app .toolbar-actions {
   display: flex;
-  justify-content: center;
-  gap: 12px;
-  margin: 24px 0 16px;
-  flex-wrap: wrap;
-}
-.field-app .field-manager {
-  background: transparent;
-  padding: 0;
-  border: 0;
+  align-items: center;
+  gap: 20px;
 }
 .field-app .field-list {
   display: grid;
@@ -1254,54 +1001,53 @@
 .field-app .field-card {
   min-width: 0;
   padding: 22px;
-  border: 1px solid var(--rule);
-  border-radius: 16px;
-  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-radius: 26px;
+  background: white;
+  box-shadow: 0 5px 0 var(--ink);
 }
 .field-app .field-card h3 {
+  margin: 0 0 8px;
   font-size: 24px;
-  margin-bottom: 8px;
 }
 .field-app .field-card h3 a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--farm-deep);
+  color: var(--ink);
   text-decoration: none;
 }
-.field-app .field-card h3 a:hover {
-  text-decoration: underline;
+.field-app .field-manager > button,
+.field-app .field-card > button {
+  margin: 6px 10px 6px 0;
+  border: 1px solid var(--ink);
+  border-radius: 14px;
+  padding-inline: 16px;
+}
+.field-app .field-manager > button:hover,
+.field-app .field-card > button:hover {
+  background: var(--lime);
+  color: var(--ink);
 }
 .field-app .field-card > p {
   color: var(--muted);
   margin-bottom: 14px;
   overflow-wrap: anywhere;
 }
-.field-app .field-card > button {
-  margin: 4px 6px 4px 0;
-  background: #edf2e5;
-  color: var(--farm-deep);
-}
-.field-app .field-card > button:hover {
-  background: #dfe9d3;
-}
 .field-app .field-editor {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
   padding: 24px;
-  border: 1px solid var(--rule);
-  background: #fffefa;
-  border-radius: 16px;
+  border: 1.5px solid var(--ink);
+  background: white;
+  border-radius: 26px;
   scroll-margin-top: 24px;
 }
 .field-app .field-editor h3,
 .field-app .field-editor > p,
 .field-app .field-editor > ul {
   grid-column: 1/-1;
-}
-.field-app .field-editor label {
-  font-size: 14px;
 }
 .field-app .field-editor label:has(input[type="checkbox"]) {
   display: flex;
@@ -1330,20 +1076,17 @@
   text-align: left;
   justify-content: flex-start;
   padding: 12px;
-  background: #edf2e5;
-  color: var(--farm-deep);
+  background: var(--gray);
+  color: var(--ink);
 }
 .field-app .location-results button[aria-pressed="true"] {
-  background: #d9ed80;
+  background: var(--lime);
 }
 .field-app .season-editor {
   margin-top: 16px;
   padding: 16px;
-  background: #f3f5ed;
-}
-.field-app .season-editor label,
-.field-app .season-editor > button {
-  width: 100%;
+  border-radius: 18px;
+  background: var(--gray);
 }
 .field-app .journal-filters {
   display: flex;
@@ -1359,11 +1102,8 @@
   font-size: 13px;
   font-weight: 650;
 }
-.field-app .journal-filters select {
-  width: 100%;
-}
 .field-app .visit-kind {
-  color: var(--farm);
+  color: var(--ink);
   font-size: 12px;
   font-weight: 650;
 }
@@ -1381,11 +1121,12 @@
 .field-app .visit-type-row label span {
   font-weight: 400;
 }
-.field-app .visit-type-row select {
+.field-app .visit-type-row select,
+.field-app .journal-filters select {
   width: 100%;
 }
 .field-app .field-sowing {
-  color: #d5e5d3;
+  color: #eee;
   margin: 10px 0 0;
   font-size: 13px;
 }
@@ -1396,56 +1137,7 @@
 }
 .field-app .wheat-result > textarea {
   display: block;
-  width: 100%;
   margin-bottom: 14px;
-}
-.field-app .wheat-result > button {
-  margin-bottom: 14px;
-}
-.field-app button:active,
-.field-app a.field-button:active {
-  transform: translateY(1px);
-}
-@media (max-width: 1000px) {
-  .field-app .field-list {
-    grid-template-columns: 1fr;
-  }
-}
-@media (max-width: 680px) {
-  .field-app .workspace-toolbar {
-    gap: 8px;
-    align-items: stretch;
-    flex-direction: column;
-    margin-bottom: 14px;
-  }
-  .field-app #field-switcher {
-    min-width: 0;
-    width: 100%;
-  }
-  .field-app .export-link {
-    align-self: flex-end;
-    min-height: 44px;
-  }
-  .field-app .field-editor {
-    grid-template-columns: 1fr;
-    padding: 18px;
-  }
-  .field-app .visit-type-row {
-    grid-template-columns: 1fr;
-    gap: 6px;
-  }
-  .field-app .field-card {
-    padding: 18px;
-  }
-  .field-app .empty-actions {
-    flex-direction: column;
-  }
-  .field-app .empty-actions > button {
-    width: 100%;
-  }
-  .field-app .followup-panel {
-    padding: 18px;
-  }
 }
 .field-app .observation-photo {
   margin-top: 12px;
@@ -1457,7 +1149,7 @@
   min-height: 44px;
   padding-block: 10px;
   cursor: pointer;
-  color: var(--farm);
+  color: var(--ink);
   font-weight: 600;
 }
 .field-app .observation-photo img {
@@ -1465,8 +1157,8 @@
   width: 100%;
   max-height: 360px;
   object-fit: contain;
-  border-radius: 10px;
-  background: #f1f3ed;
+  border-radius: 14px;
+  background: var(--gray);
   margin: 12px 0;
 }
 .field-app .observation-photo form {
@@ -1485,8 +1177,8 @@
   min-width: 0;
   min-height: 46px;
   padding: 10px;
-  border: 1px solid #aeb8a6;
-  border-radius: 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
   color: var(--ink);
   background: white;
   font: inherit;
@@ -1515,39 +1207,201 @@
   width: 100%;
   height: 220px;
   object-fit: contain;
-  background: #eef2e7;
-  border-radius: 10px;
+  background: var(--gray);
+  border-radius: 14px;
   margin-top: 10px;
 }
-@media (max-width: 680px) {
-  .field-app .photo-compare-grid {
+@media (max-width: 900px) {
+  .field-header {
+    grid-template-columns: auto 1fr auto;
+    gap: 16px;
+  }
+  .workspace-label {
+    display: none;
+  }
+  .today-grid {
+    grid-template-columns: 1fr;
+    grid-template-areas: "check" "observation" "weather" "journal" "symptoms";
+  }
+  .field-app .field-list {
     grid-template-columns: 1fr;
   }
 }
-.field-app .field-manager > button {
-  margin-right: 10px;
-}
-.field-app .followup-item time {
-  white-space: nowrap;
-}
 @media (max-width: 680px) {
-  .field-app .field-manager > button {
+  .field-header {
+    position: sticky;
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+    min-height: auto;
+    padding: 10px 18px;
+  }
+  .field-brand {
+    font-size: 21px;
+  }
+  .field-mark {
+    width: 38px;
+    height: 38px;
+  }
+  .field-header nav {
+    justify-content: flex-end;
+    gap: 2px;
+  }
+  .field-header nav a {
+    min-height: 44px;
+    padding: 8px 11px;
+    font-size: 14px;
+  }
+  .field-header nav a svg {
+    width: 17px;
+  }
+  .field-workspace-bar {
+    padding: 14px 20px 0;
+    font-size: 12px;
+  }
+  .field-main {
+    padding: 20px 20px 42px;
+  }
+  .field-main h1 {
+    font-size: 36px;
+  }
+  .field-context-copy {
+    padding: 22px;
+  }
+  .field-context-title h2 {
+    font-size: 30px;
+  }
+  .field-app .field-context {
+    grid-template-columns: 1fr;
+    min-height: 170px;
+  }
+  .field-photo {
+    display: none;
+  }
+  .sidebar-bottom {
+    display: none;
+  }
+  .field-photo > span {
+    display: none;
+  }
+  .field-context-copy {
+    z-index: 1;
+  }
+  .today-intro {
+    margin-bottom: 20px;
+  }
+  .today-grid {
+    gap: 18px;
+  }
+  .suggested-check,
+  .weather-panel,
+  .observation-form,
+  .journal,
+  .wheat-check-form,
+  .wheat-result {
+    padding: 20px;
+    border-radius: 22px;
+  }
+  .field-app .field-button {
+    width: 100%;
+    min-height: 48px;
+  }
+  .suggested-check h2 {
+    font-size: 23px;
+  }
+  .weather-values strong {
+    font-size: 30px;
+  }
+  .field-mobile-footer {
+    display: flex;
+    justify-content: center;
+    padding: 0 18px 24px;
+  }
+  .field-mobile-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .empty-screen {
+    padding-top: 24px;
+  }
+  .field-app .empty-copy {
+    padding: 28px;
+  }
+  .empty-copy::before {
+    height: 100px;
+    margin: -28px -28px 24px;
+  }
+  .wheat-back-link {
+    margin-bottom: 16px;
+  }
+  .wheat-symptom-option {
+    gap: 12px;
+    padding: 12px;
+    font-size: 15px;
+  }
+  .wheat-check-form legend {
+    font-size: 17px;
+  }
+  .wheat-result .wheat-candidate {
+    font-size: 24px;
+  }
+  .wheat-result > a.field-button {
+    width: 100%;
+  }
+  .followup-panel,
+  .field-manager {
+    margin: 18px 0;
+    padding: 18px;
+  }
+  .section-heading,
+  .followup-item-heading {
+    align-items: flex-start;
+  }
+  .followup-item-heading {
+    flex-direction: column;
+  }
+  .followup-item-heading > button {
+    align-self: flex-end;
+  }
+  .section-heading {
+    flex-direction: column;
+  }
+  .section-heading > button {
+    width: 100%;
+  }
+  .task-create-form {
+    grid-template-columns: 1fr;
+  }
+  .reschedule-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .reschedule-row button {
+    width: 100%;
+  }
+  .field-manager article > div {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .field-manager > button {
     width: 100%;
     margin: 6px 0;
   }
-  .field-app .followup-item-heading {
+  .field-manager article > button {
+    margin: 4px 5px 4px 0;
+  }
+  .field-app .workspace-toolbar {
+    gap: 8px;
+    align-items: stretch;
     flex-direction: column;
+    margin-bottom: 14px;
   }
-  .field-app .followup-item-heading > button {
-    align-self: flex-end;
+  .field-app #field-switcher {
+    min-width: 0;
+    width: 100%;
   }
-}
-.field-app .toolbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-@media (max-width: 680px) {
   .field-app .toolbar-actions {
     justify-content: space-between;
     gap: 12px;
@@ -1555,5 +1409,78 @@
   .field-app .toolbar-actions > .field-button {
     width: auto;
     min-height: 46px;
+  }
+  .field-app .export-link {
+    align-self: flex-end;
+    min-height: 44px;
+  }
+  .field-app .field-editor {
+    grid-template-columns: 1fr;
+    padding: 18px;
+  }
+  .field-app .visit-type-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .field-app .field-card {
+    padding: 18px;
+  }
+  .field-app .empty-actions {
+    flex-direction: column;
+  }
+  .field-app .empty-actions > button {
+    width: 100%;
+  }
+  .field-app .photo-compare-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 360px) {
+  .field-header {
+    gap: 8px;
+  }
+  .field-brand {
+    font-size: 19px;
+    gap: 6px;
+    letter-spacing: -0.03em;
+  }
+  .field-mark {
+    width: 34px;
+    height: 34px;
+  }
+  .field-header {
+    padding-inline: 12px;
+  }
+  .field-header nav a {
+    padding-inline: 8px;
+  }
+  .field-main,
+  .field-workspace-bar {
+    padding-inline: 16px;
+  }
+  .field-app .field-button {
+    padding-inline: 14px;
+  }
+  .followup-panel,
+  .field-manager {
+    padding: 14px;
+  }
+  .followup-item {
+    padding: 12px;
+  }
+  .followup-item-heading {
+    flex-direction: column;
+  }
+  .section-heading h2 {
+    font-size: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field-app *,
+  .field-app *::before,
+  .field-app *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
   }
 }

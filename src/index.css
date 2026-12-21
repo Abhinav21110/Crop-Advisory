@@ -1,72 +1,81 @@
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("./assets/fonts/space-grotesk-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+}
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* CropCare Design System - Earthy farming theme with smooth animations
-All colors are HSL for consistency and theme support.
-*/
+/* Positivus reference: white, ink, lime and gray. Semantic status colors remain distinct. */
 
 @layer base {
   :root {
-    /* Base colors - warm, earthy farming palette */
-    --background: 42 15% 97%;
-    --foreground: 30 15% 15%;
+    /* Light workspace */
+    --background: 0 0% 100%;
+    --foreground: 240 10% 12%;
 
     /* Card surfaces */
-    --card: 42 15% 99%;
-    --card-foreground: 30 15% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 234 17% 12%;
 
     /* Popover surfaces */
-    --popover: 42 15% 99%;
-    --popover-foreground: 30 15% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 234 17% 12%;
 
-    /* Primary - Deep forest green */
-    --primary: 100 35% 22%;
-    --primary-foreground: 42 15% 97%;
-    --primary-glow: 100 45% 35%;
+    /* Dark actions */
+    --primary: 240 10% 12%;
+    --primary-foreground: 0 0% 100%;
+    --primary-glow: 85 100% 70%;
 
-    /* Secondary - Warm earth brown */
-    --secondary: 30 35% 45%;
-    --secondary-foreground: 42 15% 97%;
+    /* Quiet surfaces */
+    --secondary: 0 0% 95%;
+    --secondary-foreground: 234 17% 12%;
 
     /* Muted tones */
-    --muted: 42 10% 90%;
-    --muted-foreground: 30 8% 50%;
+    --muted: 0 0% 95%;
+    --muted-foreground: 234 5% 36%;
 
-    /* Accent - Fresh crop green */
-    --accent: 88 50% 53%;
-    --accent-foreground: 30 15% 15%;
+    /* Reference lime */
+    --accent: 85 100% 70%;
+    --accent-foreground: 234 17% 12%;
 
     /* Status colors */
     --destructive: 0 65% 51%;
-    --destructive-foreground: 42 15% 97%;
-    --success: 120 40% 40%;
-    --success-foreground: 42 15% 97%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 120 40% 30%;
+    --success-foreground: 0 0% 100%;
     --warning: 45 93% 47%;
-    --warning-foreground: 30 15% 15%;
+    --warning-foreground: 234 17% 12%;
 
     /* UI Elements */
-    --border: 42 15% 85%;
-    --input: 42 15% 95%;
-    --ring: 100 35% 22%;
+    --border: 240 10% 12%;
+    --input: 0 0% 95%;
+    --ring: 234 17% 12%;
 
-    /* Enhanced gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)));
-    --gradient-earth: linear-gradient(135deg, hsl(var(--secondary)), hsl(30 45% 55%));
-    --gradient-fresh: linear-gradient(135deg, hsl(var(--accent)), hsl(88 60% 65%));
-    --gradient-hero: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--accent)) 100%);
+    /* Compatibility aliases for legacy surfaces */
+    --gradient-primary: hsl(var(--primary));
+    --gradient-earth: hsl(var(--primary));
+    --gradient-fresh: hsl(var(--accent));
+    --gradient-hero: hsl(var(--primary));
 
-    /* Shadows with earthy tones */
-    --shadow-soft: 0 2px 8px hsl(var(--primary) / 0.08);
-    --shadow-medium: 0 8px 25px hsl(var(--primary) / 0.12);
-    --shadow-strong: 0 15px 35px hsl(var(--primary) / 0.15);
-    --shadow-glow: 0 0 30px hsl(var(--accent) / 0.25);
+    /* Reference panel depth */
+    --shadow-soft: 0 3px 0 #191a23;
+    --shadow-medium: 0 5px 0 #191a23;
+    --shadow-strong: 0 7px 0 #191a23;
+    --shadow-glow: 0 5px 0 #191a23;
 
     /* Smooth transitions */
     --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     --transition-bouncy: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
 
     --radius: 0.75rem;
+    --positivus-lime: #b9ff66;
+    --positivus-ink: #191a23;
+    --positivus-gray: #f3f3f3;
+    --positivus-shadow: 5px 5px 0 #191a23;
 
     --sidebar-background: 0 0% 98%;
 
@@ -97,13 +106,13 @@ All colors are HSL for consistency and theme support.
     --popover-foreground: 220 10% 95%;
 
     /* Primary - Brighter forest green for dark mode */
-    --primary: 100 45% 35%;
-    --primary-foreground: 42 15% 95%;
+    --primary: 85 100% 70%;
+    --primary-foreground: 0 0% 95%;
     --primary-glow: 100 55% 45%;
 
     /* Secondary - Warm earth tones */
     --secondary: 30 25% 25%;
-    --secondary-foreground: 42 15% 95%;
+    --secondary-foreground: 0 0% 95%;
 
     --muted: 220 10% 20%;
     --muted-foreground: 220 10% 65%;
@@ -114,31 +123,24 @@ All colors are HSL for consistency and theme support.
 
     /* Status colors for dark mode */
     --destructive: 0 75% 55%;
-    --destructive-foreground: 42 15% 95%;
+    --destructive-foreground: 0 0% 95%;
     --success: 120 50% 50%;
-    --success-foreground: 42 15% 95%;
+    --success-foreground: 0 0% 95%;
     --warning: 45 93% 55%;
     --warning-foreground: 25 15% 8%;
 
     --border: 220 15% 20%;
     --input: 220 15% 18%;
-    --ring: 100 45% 35%;
+    --ring: 85 100% 70%;
 
     --sidebar-background: 220 15% 10%;
     --sidebar-foreground: 220 10% 95%;
-    --sidebar-primary: 100 45% 35%;
-    --sidebar-primary-foreground: 42 15% 95%;
+    --sidebar-primary: 85 100% 70%;
+    --sidebar-primary-foreground: 0 0% 95%;
     --sidebar-accent: 220 10% 20%;
     --sidebar-accent-foreground: 220 10% 95%;
     --sidebar-border: 220 15% 20%;
-    --sidebar-ring: 100 45% 35%;
-  }
-
-  /* Dark mode body background */
-  .dark body {
-    background-image: 
-      linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
-      url('/premium_photo-1661811677567-6f14477aa1fa.jpg');
+    --sidebar-ring: 85 100% 70%;
   }
 }
 
@@ -153,88 +155,20 @@ All colors are HSL for consistency and theme support.
 
   body {
     @apply text-foreground font-sans;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-image: 
-      linear-gradient(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.4)),
-      url('/premium_photo-1661811677567-6f14477aa1fa.jpg');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-attachment: fixed;
+    font-family: "Space Grotesk", system-ui, sans-serif;
+    background: #fff;
+
     min-height: 100vh;
     height: 100%;
   }
 
-  /* Mobile-specific background image - static without glitching */
-  @media (max-width: 768px) {
-    body {
-      background-image: 
-        linear-gradient(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.4)),
-        url('/mobile.jpg') !important;
-      background-attachment: local !important;
-      background-size: cover !important;
-      background-position: center center !important;
-      background-repeat: no-repeat !important;
-      min-height: 100vh !important;
-      height: auto !important;
-      overflow-x: hidden !important;
-    }
-    
-    /* Ensure no white space appears */
-    body::before {
-      content: '';
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-image: 
-        linear-gradient(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.4)),
-        url('/mobile.jpg');
-      background-size: cover;
-      background-position: center center;
-      background-repeat: no-repeat;
-      z-index: -1;
-      pointer-events: none;
-    }
-  }
-
-  /* Dark mode mobile background - static without glitching */
-  @media (max-width: 768px) {
-    .dark body {
-      background-image: 
-        linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
-        url('/mobile.jpg') !important;
-      background-attachment: local !important;
-      background-size: cover !important;
-      background-position: center center !important;
-      background-repeat: no-repeat !important;
-      min-height: 100vh !important;
-      height: auto !important;
-      overflow-x: hidden !important;
-    }
-    
-    /* Ensure no white space appears in dark mode */
-    .dark body::before {
-      content: '';
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-image: 
-        linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
-        url('/mobile.jpg');
-      background-size: cover;
-      background-position: center center;
-      background-repeat: no-repeat;
-      z-index: -1;
-      pointer-events: none;
-    }
-  }
-
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: "Space Grotesk", system-ui, sans-serif;
   }
 }
 
@@ -292,7 +226,8 @@ All colors are HSL for consistency and theme support.
   }
 
   @keyframes pulse-slow {
-    0%, 100% {
+    0%,
+    100% {
       opacity: 1;
     }
     50% {
@@ -305,12 +240,24 @@ All colors are HSL for consistency and theme support.
     @apply transition-all duration-500 ease-out;
   }
 
-  .stagger-children > *:nth-child(1) { animation-delay: 0.1s; }
-  .stagger-children > *:nth-child(2) { animation-delay: 0.2s; }
-  .stagger-children > *:nth-child(3) { animation-delay: 0.3s; }
-  .stagger-children > *:nth-child(4) { animation-delay: 0.4s; }
-  .stagger-children > *:nth-child(5) { animation-delay: 0.5s; }
-  .stagger-children > *:nth-child(6) { animation-delay: 0.6s; }
+  .stagger-children > *:nth-child(1) {
+    animation-delay: 0.1s;
+  }
+  .stagger-children > *:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .stagger-children > *:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  .stagger-children > *:nth-child(4) {
+    animation-delay: 0.4s;
+  }
+  .stagger-children > *:nth-child(5) {
+    animation-delay: 0.5s;
+  }
+  .stagger-children > *:nth-child(6) {
+    animation-delay: 0.6s;
+  }
 
   /* Background image utilities */
   .bg-overlay {

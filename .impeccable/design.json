@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "mode": "operate",
+  "direction": "User-selected Positivus reference",
+  "reference": "https://www.figma.com/community/file/1230604708032389430/positivus-landing-page-design",
+  "tokens": {
+    "canvas": "#ffffff",
+    "surface": "#f3f3f3",
+    "ink": "#191a23",
+    "accent": "#b9ff66",
+    "font": "Space Grotesk",
+    "panelShadow": "0 5px 0 #191a23"
+  },
+  "constraints": "Native controls, visible labels, mobile task order, existing guest workflow preserved. Published-preview adaptation; no measured Figma-node parity claim."
+}

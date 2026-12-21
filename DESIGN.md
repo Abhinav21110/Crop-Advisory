@@ -1,47 +1,42 @@
-# CropCare — Field Studio
+# CropCare — Positivus reference system
 
-## Approved direction
+## Visual authority
 
-The user selected **A — Field Studio** from three visual previews and requested UX improvements across the app. The [approved concept](docs/design/field-studio-approved.jpg) is the composition reference. It replaces the earlier neutral Simple Design System adaptation. The original [Figma component reference file](https://www.figma.com/design/Ri0bvLTBUZjXX7JcwxxakV/CropCare-UI-revamp) remains part of the design exploration; it is not a current screen specification.
-
-Field Studio combines an evergreen navigation rail, a warm white canvas, an illustrative wheat field identity banner, and a pale lime suggested-check surface. Keep dated follow-ups and the visit journal as the two dominant work areas. Use the illustration as a decorative asset, and render all text and controls as native web UI.
+The user selected [Positivus by Olga Averchenko](https://www.figma.com/community/file/1230604708032389430/positivus-landing-page-design) and asked for its style as closely as possible across the app. This replaces the previous Field Studio forest/cream identity. The published creator preview supplies the reference; the Community link did not expose an inspectable design-node URL, so this is a faithful visual-language adaptation, not a claim of measured pixel parity with the original file.
 
 ## Tokens
 
-| Role | Value |
-| --- | --- |
-| Workspace | `#faf9f5` |
-| Surface | `#fffefa` |
-| Primary text | `#14251d` |
-| Secondary text | `#58665d` |
-| Action | `#145334` |
-| Rail / field banner | `#073725` |
-| Suggested check | `#f0f6cc` |
-| Active navigation / stage | `#d9ed80` |
-| Border | `#e3e7df` |
-| Card radius | 18px desktop / 16px phone |
-| Control radius | 10px |
+| Role                       | Value                                       |
+| -------------------------- | ------------------------------------------- |
+| Canvas / inputs            | `#ffffff`                                   |
+| Quiet surface              | `#f3f3f3`                                   |
+| Ink / dark action          | `#191a23`                                   |
+| Highlight / selected state | `#b9ff66`                                   |
+| Supporting text            | dark neutral with at least 4.5:1 contrast   |
+| Panel outline              | 1–1.5px ink                                 |
+| Panel depth                | solid downward ink shadow                   |
+| Panel radius               | generous rounded corners, compact on phones |
+| Typography                 | locally hosted Space Grotesk, 300–700       |
 
-Use Inter throughout. Desktop titles range from 28–38px, the field name up to 40px; phone titles are 28px, form text 16px, and supporting metadata 12px or larger. A 10px photo caption is nonessential decorative attribution. Form controls have clear focus outlines and primary actions have a minimum 48px height. Symptom rows are at least 58px tall.
+Space Grotesk and the solid shadows deliberately match the pinned Positivus reference. The SIL Open Font License and source provenance live in `src/assets/fonts`. Do not reintroduce remote font requests, evergreen/cream surfaces, blurred shadows or decorative gradients.
 
-## UX decisions
+## Working-app adaptation
 
-- **Task first on phones.** Working-field selector, field identity, dated follow-ups, observation form, weather, saved journal, optional leaf check. The DOM follows this same order. On desktop, check and weather sit beside the composer and journal.
-- **A direct next action.** Record what you find focuses and scrolls to the observation editor without changing routes.
-- **Keep unfinished work.** Draft notes use per-field session storage so navigation and reload within the tab preserve them. These remain distinct from server-saved journal entries. Browser storage restrictions can prevent draft recovery; server saves continue to work.
-- **Honest save feedback.** Editing after a save clears the old success message. Failed saves retain the note; typing during an in-flight save preserves the newer draft. A successful save removes only the submitted draft.
-- **An optional checklist.** Clearly identify the field, preserve symptom selections within the tab, clear stale results after a selection changes, focus results, and provide a return-to-journal link. Possible matches never become confirmed diagnoses. A reviewed, editable result can be saved as a leaf-concern visit.
-- **Clear workspace boundaries.** Explain that saved notes are associated with this browser. The guest cookie provides access; clearing cookies loses that access. More tools is labeled as requiring an account.
-- **Predictable navigation.** Main guest navigation stays Today and Fields. Existing advisory pages use the same visual family, with an expandable labeled mobile menu instead of a floating, auto-hiding navigation bar. Language selection is native and works with touch and keyboard.
+This is Operate mode: farmers need a usable journal on a phone, often outdoors. Keep familiar native controls, visible labels, readable dark text, 16px form text, 44–48px targets, a visible keyboard focus ring and reduced-motion support. Use lime to identify headings, selected navigation and important task surfaces. Keep error and overdue states distinct from lime selection.
 
-## Implementation
+Guest navigation runs horizontally above the workspace. The working field and Record visit action precede field identity, follow-ups, journal composer, weather and saved notes. Phone layouts stack without horizontal scrolling at 320px. Supporting metadata wraps; status meaning is always written in text. Account/advisory navigation retains its established expandable mobile menu and shared visual language.
 
-Reuse the existing Button, Textarea, and Card primitives. Field management, follow-ups, weather, visit editing, photo attachment and comparison are split into `src/components/fields`. Shared types and request handling live in `src/services/fieldWorkspace.ts`. Guest presentation is scoped in `src/pages/field-experience.css`; advisory/account presentation is scoped in `src/components/studio-legacy.css`. Account and advisory pages retain their existing feature logic. The 70KB WebP wheat asset is generated decorative imagery with provenance alongside the file; it is not an actual field photo. On phones the image is subdued behind the field title to keep the banner compact and readable.
+## Interaction contract
 
-Existing advisory datasets and predictions are outside the guest release. Their pages receive shared shell and component styling; the complete verified end-to-end release remains the guest field workflow. No public deployment is part of this work.
+- Per-field drafts survive navigation and tab reload; failed saves keep the draft. Success applies only to the submitted text, preserving newer typing.
+- Field selection persists in route queries. New seasons retain earlier notes. Archive can be reversed.
+- Completing a follow-up with a note creates one journal entry. Weather errors never block visits.
+- Photos belong to saved visits. Upload failure preserves the written note; descriptions name photos and comparison remains optional.
+- The small wheat checklist reports Possible match or Unsure. A user reviews and edits the result before saving a leaf-concern visit. Never show a confirmed diagnosis or treatment claim.
+- Guest records belong to the browser cookie. Tailnet access does not synchronize different browsers' guest workspaces.
 
-## Practical workspace extension
+## Implementation and evidence
 
-The field selector and route query preserve the selected field across reload and return links. Follow-ups show local-calendar overdue, due-today and upcoming states. Management forms expand inline; completing with a note creates a journal record. Field setup asks for name, crop and a confirmed location, with optional area, stage and sowing date. New crop seasons retain old records, and archived fields can be restored.
+Guest presentation: `src/pages/field-experience.css` and `FieldExperience.tsx`. Shared/account/advisory presentation: `src/index.css`, `src/components/studio-legacy.css`, UI primitives. Functional feature components remain in `src/components/fields`; request types remain in `src/services/fieldWorkspace.ts`.
 
-Photo upload controls remain collapsed below each saved visit. Upload failure never rolls back a written note. Photo descriptions provide accessible names, and two saved photos enable a dated comparison. Form controls stay at least 44px, use 16px text, and share the existing forest/neutral vocabulary. The workspace extension uses Operate mode: fast state feedback and restrained motion, with no marketing-page effects.
+[Direction contract](docs/design/POSITIVUS.md). README screenshots are captured from the running local app with isolated sample data; their provenance sidecars record the capture recipe. No deployment is part of this change.

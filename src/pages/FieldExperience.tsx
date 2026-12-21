@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import wheatImage from "@/assets/field-studio-wheat.webp";
 import WheatSymptomCheck from "./WheatSymptomCheck";
 import {
   fieldRequest,
@@ -185,15 +184,8 @@ function FieldSummary({ field }: { field: Field }) {
           <p className="field-sowing">Sown {field.sowingDate}</p>
         )}
       </div>
-      <div className="field-photo">
-        <img
-          src={wheatImage}
-          alt=""
-          width="1600"
-          height="533"
-          fetchPriority="high"
-        />
-        <span>Illustrative wheat field</span>
+      <div className="field-photo" aria-hidden="true">
+        <Sprout size={96} strokeWidth={1.2} />
       </div>
     </Card>
   );

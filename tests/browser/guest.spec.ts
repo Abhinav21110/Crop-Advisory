@@ -16,6 +16,8 @@ const save = (page: Page) =>
   page.getByRole("button", { name: "Save observation", exact: true });
 async function openField(page: Page) {
   await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  await fits(page);
   await page
     .getByRole("button", { name: "Open sample field", exact: true })
     .click();
@@ -282,6 +284,15 @@ test("account return paths and responsive advisory navigation", async ({
   } else {
     await expect(toggle).toBeHidden();
   }
+  await expect(page.locator(".stagger-children > *").first()).toHaveCSS(
+    "opacity",
+    "1",
+  );
+  const advisoryAccessibility = await new AxeBuilder({ page })
+    .include(".studio-legacy")
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(advisoryAccessibility.violations).toEqual([]);
   await expect(page.getByLabel("Language", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Field journal", exact: true }),

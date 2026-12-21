@@ -118,7 +118,7 @@ Coverage includes migration, ownership, validation, duplicate retries, field sep
 
 ## Product and design decisions
 
-Field Studio uses an evergreen navigation rail, readable warm surfaces, clear native controls, and a phone-first task order. The decorative wheat banner is generated imagery, not a photograph of a user's field; its provenance is stored beside the asset. [Design system](DESIGN.md) · [Workspace interaction brief](docs/design/USEFUL_WORKSPACE.md) · [Original Figma exploration](https://www.figma.com/design/Ri0bvLTBUZjXX7JcwxxakV/CropCare-UI-revamp)
+The UI follows the user-selected [Positivus Figma reference](https://www.figma.com/community/file/1230604708032389430/positivus-landing-page-design) by Olga Averchenko: lime, ink and white, locally hosted Space Grotesk, outlined rounded panels and solid offset shadows. The working screens preserve native labeled controls, keyboard focus and a phone-first task order. This adapts the landing-page visual language to a field journal; it does not reproduce agency content or claim pixel parity with an inspected Figma node. [Design system](DESIGN.md) · [Redesign brief](docs/design/POSITIVUS.md) · [Redesign verification and open design-tool findings](docs/design/POSITIVUS_QA.md)
 
 The wheat checklist cites [SDSU Extension](https://extension.sdstate.edu/stripe-rust-and-leaf-rust-developing-winter-wheat) and [UC IPM](https://ipm.ucanr.edu/agriculture/small-grains/powdery-mildew/). Weather and location search come from [Open-Meteo](https://open-meteo.com/); weather attribution is displayed in the interface.
 

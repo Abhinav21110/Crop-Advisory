@@ -20,7 +20,7 @@ The local guest release supports multiple fields, optional crop details, crop se
 
 ## Brand Commitments
 
-CropCare is the current product name. The requested redesign should look formal, remain simple and attractive, and use a Figma design reference. Farmer usability takes priority over decorative dashboard features.
+CropCare is the current product name. The user-selected Positivus Figma reference supplies the current lime, ink and white visual identity. Keep its outlined panels, typography and solid shadows consistent across the app. Farmer usability takes priority over decorative dashboard features.
 
 ## Evidence on Hand
 
