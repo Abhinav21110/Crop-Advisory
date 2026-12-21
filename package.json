@@ -3,6 +3,10 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "workspaces": [
+    "apps/web",
+    "packages/domain"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -15,7 +19,12 @@
     "dev:local": "node scripts/dev-local.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
-    "dev:tailnet": "node scripts/tailnet-local.mjs"
+    "dev:tailnet": "node scripts/tailnet-local.mjs",
+    "dev:web": "npm run dev --workspace @crop-advisory/web -- --hostname 127.0.0.1 --port 3000",
+    "build:web": "npm run build --workspace @crop-advisory/web",
+    "check:web": "npm run lint --workspace @crop-advisory/web && npm run typecheck --workspace @crop-advisory/web && npm run test --workspace @crop-advisory/web && npm run build:web",
+    "check:domain": "npm run typecheck --workspace @crop-advisory/domain && npm run test --workspace @crop-advisory/domain",
+    "prisma:generate": "prisma generate"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

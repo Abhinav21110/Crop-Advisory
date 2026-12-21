@@ -91,3 +91,5 @@ out/
 .env.*
 !.env.example
 coverage/
+apps/web/generated/
+/test-results-web/
