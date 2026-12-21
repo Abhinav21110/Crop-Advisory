@@ -68,3 +68,26 @@ dist/
 # Local design-tool browser profiles and generated reports
 /.taste-skill/
 /.impeccable/reference/
+
+# Local planning and assistant tooling (kept on disk, never shipped)
+.claude/
+.codex/
+.agents/
+.gpt/
+.impeccable/
+AGENTS.md
+CLAUDE.md
+GPT.md
+DESIGN.md
+PRODUCT.md
+docs/*PLAN*.md
+docs/NEXT_FEATURES.md
+docs/design/
+
+# Next.js / local infrastructure
+.next/
+out/
+*.tsbuildinfo
+.env.*
+!.env.example
+coverage/
