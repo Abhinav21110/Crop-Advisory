@@ -5,7 +5,8 @@ import hi from "../messages/hi.json";
 describe("preview language coverage", () => {
   it("provides non-empty Hindi text for every English UI message", () => {
     expect(Object.keys(hi).sort()).toEqual(Object.keys(en).sort());
-    for (const value of Object.values(hi)) expect(value.trim().length).toBeGreaterThan(0);
+    for (const value of Object.values(hi))
+      expect(value.trim().length).toBeGreaterThan(0);
   });
   it("describes preview limitations in both languages", () => {
     expect(en.writingDisclaimer).toContain("not saved");
