@@ -219,7 +219,14 @@ export class LocalStore {
           const changed =
             rec.localRevision > op.revision || remaining.length > 0;
           const remote = serverRecord ?? { ...rec.data, version };
-          const data = changed ? Object.assign({},remote,...remaining.map(item=>item.changes),{version}) : remote;
+          const data = changed
+            ? Object.assign(
+                {},
+                remote,
+                ...remaining.map((item) => item.changes),
+                { version },
+              )
+            : remote;
           await this.db.records.put({
             ...rec,
             data,

@@ -25,6 +25,7 @@ function tailnetOrigins(): string[] {
 export default function nextConfig(phase: string): NextConfig {
   return {
     agentRules: false,
+    env: { NEXT_PUBLIC_CROPCARE_BUILD: process.env.CROPCARE_BUILD_ID ?? String(Date.now()) },
     experimental: { agentUpgrade: false },
     devIndicators: false,
     // Permit this host's exact tailnet origin for development resources, never a wildcard.

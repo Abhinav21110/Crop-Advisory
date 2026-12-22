@@ -1,6 +1,21 @@
 "use client";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  useRef,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
+import { liveQuery } from "dexie";
+import { LocalStore, type SyncState } from "../lib/offline";
+import {
+  synchronize,
+  SessionChanged,
+  SessionExpired,
+} from "../lib/sync/coordinator";
+import SyncConflicts from "./sync-conflicts";
+import OfflineInstall from "./offline-install";
 import { v4 as newRecordId } from "uuid";
 import {
   ArrowLeft,
@@ -13,8 +28,14 @@ import {
 import en from "../messages/account-en.json";
 import hi from "../messages/account-hi.json";
 
-type Field = { id: string; name: string };
-type Observation = { id: string; note: string | null; observedAt: string };
+type Field = { id: string; name: string; syncState: SyncState };
+type Observation = {
+  fieldId: string;
+  id: string;
+  note: string | null;
+  observedAt: string;
+  syncState: SyncState;
+};
 type Principal = {
   ownerId: string;
   kind: "guest" | "user";
@@ -40,7 +61,9 @@ export default function AccountWorkspace() {
   const [principal, setPrincipal] = useState<Principal | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<"" | "error" | "invalidCode">("");
+  const [error, setError] = useState<
+    "" | "error" | "invalidCode" | "storageError"
+  >("");
   const [message, setMessage] = useState<keyof typeof en | "">("");
   const [showSignIn, setShowSignIn] = useState(false);
   const [email, setEmail] = useState("");
@@ -51,81 +74,304 @@ export default function AccountWorkspace() {
   const [fieldName, setFieldName] = useState("");
   const [note, setNote] = useState("");
   const [observations, setObservations] = useState<Observation[]>([]);
+
   const [online, setOnline] = useState(true);
-  useEffect(() => {
-    if (!note.trim()) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [note]);
+  const [store, setStore] = useState<LocalStore | null>(null);
+  const storeRef = useRef<LocalStore | null>(null);
+  const abortRef = useRef(new AbortController());
+  const noteRef = useRef("");
+  const [verified, setVerified] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [syncIssue, setSyncIssue] = useState<
+    "" | "sessionExpired" | "accountChanged" | "error"
+  >("");
+  const [pendingCount, setPendingCount] = useState(0);
+  const [attentionCount, setAttentionCount] = useState(0);
+  const [guard, setGuard] = useState(false);
+  const [exported, setExported] = useState(false);
+  const backupSignature = useRef("");
+  const pendingSignature = useRef("");
+  const [leaveConfirmed, setLeaveConfirmed] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editedName, setEditedName] = useState("");
+  function cachedPrincipal(): Principal | null {
+    try {
+      const raw = JSON.parse(
+        localStorage.getItem("cropcare.activeOwner") ?? "null",
+      );
+      return raw &&
+        typeof raw.ownerId === "string" &&
+        ["user", "guest"].includes(raw.kind)
+        ? raw
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  function activate(p: Principal, isVerified: boolean) {
+    if (abortRef.current.signal.aborted)
+      abortRef.current = new AbortController();
+    if (storeRef.current?.ownerId !== p.ownerId) {
+      abortRef.current.abort();
+      abortRef.current = new AbortController();
+      const local = new LocalStore(p.ownerId);
+      storeRef.current = local;
+      setStore(local);
+      setFields([]);
+      setObservations([]);
+      setFieldId("");
+      noteRef.current = "";
+      setNote("");
+      setGuard(false);
+      setExported(false);
+      setLeaveConfirmed(false);
+    }
+    setPrincipal(p);
+    setVerified(isVerified);
+    localStorage.setItem("cropcare.activeOwner", JSON.stringify(p));
+  }
+  function lockWorkspace() {
+    abortRef.current.abort();
+    storeRef.current = null;
+    setStore(null);
+    setPrincipal(null);
+    setVerified(false);
+    setFields([]);
+    setObservations([]);
+    setFieldId("");
+    noteRef.current = "";
+    setNote("");
+    setPendingCount(0);
+    setAttentionCount(0);
+  }
+  const refresh = useCallback(async () => {
+    if (localStorage.getItem("cropcare.locked") === "yes") {
+      lockWorkspace();
+      return;
+    }
+    const cached = cachedPrincipal();
+    if (!navigator.onLine) {
+      if (cached) activate(cached, false);
+      return;
+    }
+    try {
+      const result = await api("/api/auth/principal");
+      if (result.principal) {
+        activate(result.principal, true);
+        setSyncIssue("");
+      } else if (cached) {
+        activate(cached, false);
+        setSyncIssue("sessionExpired");
+      } else lockWorkspace();
+    } catch {
+      if (cached) activate(cached, false);
+      else throw new Error("connection_failed");
+    }
+    // Owner activation is deliberate: no server record reads occur until principal verification.
+  }, []);
+  async function syncNow(selected = storeRef.current) {
+    if (!selected || !navigator.onLine) return;
+    if (storeRef.current !== selected) return;
+    setSyncing(true);
+    try {
+      await synchronize(selected, abortRef.current.signal);
+      if (storeRef.current === selected) {
+        setSyncIssue("");
+        setVerified(true);
+      }
+    } catch (problem) {
+      if (storeRef.current !== selected) return;
+      if (problem instanceof SessionChanged) {
+        localStorage.removeItem("cropcare.activeOwner");
+        lockWorkspace();
+        setSyncIssue("accountChanged");
+        await refresh();
+      } else if (problem instanceof SessionExpired) {
+        setVerified(false);
+        setSyncIssue("sessionExpired");
+      } else if (!(
+        problem instanceof DOMException && problem.name === "AbortError"
+      ))
+        setSyncIssue("error");
+    } finally {
+      if (storeRef.current === selected) setSyncing(false);
+    }
+  }
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
   useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    update();
+    const update = () => {
+      setOnline(navigator.onLine);
+      if (navigator.onLine) void syncNow();
+    };
+    const switched = (event: StorageEvent) => {
+      if (
+        event.key === "cropcare.locked" ||
+        event.key === "cropcare.activeOwner"
+      )
+        void refresh();
+    };
     window.addEventListener("online", update);
     window.addEventListener("offline", update);
+    window.addEventListener("storage", switched);
+    void Promise.resolve()
+      .then(() => {
+        setOnline(navigator.onLine);
+        const saved = localStorage.getItem("cropcare.locale");
+        if (saved === "hi") setLocale("hi");
+        return refresh();
+      })
+      .catch(() => setError("error"))
+      .finally(() => setLoaded(true));
     return () => {
       window.removeEventListener("online", update);
       window.removeEventListener("offline", update);
+      window.removeEventListener("storage", switched);
     };
-  }, []);
-  const refresh = useCallback(async () => {
-    const p = await api("/api/auth/principal");
-    setPrincipal(p.principal ?? null);
-    if (p.principal) {
-      const f = await api("/api/fields");
-      const items: Field[] = f.items ?? f;
-      setFields(items);
-      setFieldId((previous) =>
-        items.some((item) => item.id === previous)
-          ? previous
-          : (items[0]?.id ?? ""),
-      );
-    } else {
-      setFields([]);
-      setFieldId("");
-      setObservations([]);
-    }
-  }, []);
-  useEffect(() => {
-    void Promise.resolve()
-      .then(refresh)
-      .catch(() => setError("error"))
-      .finally(() => setLoaded(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refresh]);
   useEffect(() => {
-    let active = true;
-    if (!fieldId) return;
-    api(`/api/observations?fieldId=${encodeURIComponent(fieldId)}`)
-      .then((result) => {
-        if (active) setObservations(result.items ?? result);
-      })
-      .catch(() => {
-        if (active) setError("error");
-      });
+    if (!store) return;
+    const sub = liveQuery(async () => ({
+      records: await store.list(),
+      operations: await store.allOperations(),
+      media: await store.pendingMedia(),
+    })).subscribe(({ records, operations, media }) => {
+      if (storeRef.current !== store) return;
+      setFields(
+        records
+          .filter((row) => row.entity === "field" && !row.deleted)
+          .map((row) => ({
+            id: row.id,
+            name: String(row.data.name),
+            syncState: row.syncState,
+          })),
+      );
+      setObservations(
+        records
+          .filter((row) => row.entity === "observation" && !row.deleted)
+          .map((row) => ({
+            id: row.id,
+            note: typeof row.data.note === "string" ? row.data.note : null,
+            observedAt: String(row.data.observedAt ?? row.data.createdAt),
+            syncState: row.syncState,
+            fieldId: String(row.data.fieldId),
+          })),
+      );
+      const signature = JSON.stringify([
+        operations.map((op) => [op.operationId, op.revision]).sort(),
+        media.map((item) => [item.id, item.blob.size]).sort(),
+      ]);
+      pendingSignature.current = signature;
+      setExported(backupSignature.current === signature);
+      setPendingCount(operations.length + media.length);
+      setAttentionCount(
+        operations.filter(
+          (op) => op.status === "conflict" || op.status === "blocked",
+        ).length + media.filter((item) => item.status === "blocked").length,
+      );
+      setFieldId((previous) =>
+        records.some(
+          (row) =>
+            row.entity === "field" && row.id === previous && !row.deleted,
+        )
+          ? previous
+          : (records.find((row) => row.entity === "field" && !row.deleted)
+              ?.id ?? ""),
+      );
+    });
+    void Promise.resolve().then(() => syncNow(store));
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void syncNow(store);
+    }, 10000);
+    const focus = () => void syncNow(store);
+    window.addEventListener("focus", focus);
     return () => {
-      active = false;
+      sub.unsubscribe();
+      clearInterval(timer);
+      window.removeEventListener("focus", focus);
     };
-  }, [fieldId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store]);
+  useEffect(() => {
+    if (!store || !fieldId) return;
+    let live = true;
+    store.db.metadata.get("draft:" + fieldId).then((row) => {
+      if (
+        live &&
+        storeRef.current === store &&
+        typeof row?.value === "string"
+      ) {
+        noteRef.current = row.value;
+        setNote(row.value);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [store, fieldId]);
+  useEffect(() => {
+    if (!note.trim() && !fieldName.trim() && !editing) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [note, fieldName, editing]);
+  function writeNote(value: string) {
+    noteRef.current = value;
+    setNote(value);
+    if (store && fieldId)
+      void store.db.metadata
+        .put({ key: "draft:" + fieldId, value })
+        .catch(() => setError("storageError"));
+  }
   async function perform(action: () => Promise<void>) {
     setBusy(true);
     setError("");
     setMessage("");
     try {
       await action();
-    } catch (error) {
+    } catch (problem) {
       setError(
-        error instanceof Error &&
-          error.message.includes("Invalid or expired code")
+        problem instanceof Error &&
+          problem.message.includes("Invalid or expired code")
           ? "invalidCode"
           : "error",
       );
     } finally {
       setBusy(false);
+    }
+  }
+  function mayChangeAccount(reauth = false) {
+    if (note.trim() || fieldName.trim() || editing) {
+      setMessage("unsaved");
+      return false;
+    }
+    if (pendingCount > 0 && !reauth && !(exported && leaveConfirmed)) {
+      setGuard(true);
+      return false;
+    }
+    return true;
+  }
+  async function exportBackup() {
+    if (!store) return;
+    try {
+      const payload = await store.exportPending();
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify(payload, null, 2)], {
+          type: "application/json",
+        }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "cropcare-pending-records.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      backupSignature.current = pendingSignature.current;
+      setExported(true);
+      setMessage("exported");
+    } catch {
+      setError("storageError");
     }
   }
   function requestCode(event: FormEvent) {
@@ -137,48 +383,96 @@ export default function AccountWorkspace() {
   }
   function verifyCode(event: FormEvent) {
     event.preventDefault();
-    if (note.trim()) {
-      setMessage("unsaved");
-      return;
-    }
+    const reauth =
+      principal?.kind === "user" &&
+      !verified &&
+      principal.email?.toLowerCase() === email.trim().toLowerCase();
+    if (!mayChangeAccount(!!reauth)) return;
     void perform(async () => {
+      abortRef.current.abort();
       await api("/api/auth/verify-code", { email, code });
+      localStorage.removeItem("cropcare.locked");
       setCode("");
       setSent(false);
+      setLeaveConfirmed(false);
       await refresh();
     });
   }
   function addField(event: FormEvent) {
     event.preventDefault();
-    void perform(async () => {
-      await api("/api/fields", {
-        id: newRecordId(),
-        name: fieldName.trim(),
-      });
-      setFieldName("");
-      await refresh();
-      setMessage("saved");
-    });
+    if (!store) return;
+    const selected = store;
+    setBusy(true);
+    setError("");
+    void selected
+      .save("field", newRecordId(), { name: fieldName.trim() })
+      .then((record) => {
+        if (storeRef.current !== selected) return;
+        setFieldName("");
+        setFieldId(record.id);
+        setMessage("saved");
+        setExported(false);
+        setLeaveConfirmed(false);
+        void syncNow(selected);
+      })
+      .catch(() => setError("storageError"))
+      .finally(() => setBusy(false));
   }
   function saveNote(event: FormEvent) {
     event.preventDefault();
-    void perform(async () => {
-      await api("/api/observations", {
-        id: newRecordId(),
-        fieldId,
-        note: note.trim(),
+    if (!store) return;
+    const selected = store;
+    const submitted = note;
+    const target = fieldId;
+    setBusy(true);
+    setError("");
+    void selected
+      .save("observation", newRecordId(), {
+        fieldId: target,
+        note: submitted.trim(),
         observedAt: new Date().toISOString(),
-      });
-      setNote("");
-      const result = await api(
-        `/api/observations?fieldId=${encodeURIComponent(fieldId)}`,
-      );
-      setObservations(result.items ?? result);
-      setMessage("saved");
-    });
+      })
+      .then(async () => {
+        if (storeRef.current !== selected) return;
+        if (noteRef.current === submitted) {
+          noteRef.current = "";
+          setNote("");
+          await selected.db.metadata.delete("draft:" + target);
+        }
+        setMessage("saved");
+        setExported(false);
+        setLeaveConfirmed(false);
+        void syncNow(selected);
+      })
+      .catch(() => setError("storageError"))
+      .finally(() => setBusy(false));
   }
+  async function saveFieldName(event: FormEvent) {
+    event.preventDefault();
+    if (!store) return;
+    try {
+      await store.save("field", fieldId, { name: editedName.trim() });
+      setEditing(false);
+      setMessage("saved");
+      setExported(false);
+      void syncNow();
+    } catch {
+      setError("storageError");
+    }
+  }
+  const visibleObservations = observations
+    .filter((item) => item.fieldId === fieldId)
+    .sort((a, b) => b.observedAt.localeCompare(a.observedAt));
+  const stateLabel = (state: SyncState) =>
+    state === "synced"
+      ? t.synced
+      : state === "conflict" || state === "blocked"
+        ? t.attention
+        : t.pending;
   const importPending = !!(
-    principal?.kind === "user" && principal.guestRecords
+    verified &&
+    principal?.kind === "user" &&
+    principal.guestRecords
   );
   const accessPanel = (
     <section className="panel account-access" aria-labelledby="account-title">
@@ -188,24 +482,29 @@ export default function AccountWorkspace() {
         </h2>
         {principal && (
           <span className="status-label">
-            {principal.kind === "guest" ? t.guestLabel : t.signedIn}
+            {principal.kind === "guest"
+              ? t.guestLabel
+              : verified
+                ? t.signedIn
+                : t.cachedOwner}
           </span>
         )}
       </div>
-      {principal?.kind === "user" ? (
+      {!online && <p className="section-note">{t.connectAccounts}</p>}
+      {principal?.kind === "user" && verified ? (
         <>
           <p>{principal.email}</p>
           <button
             className="secondary-button"
-            disabled={busy}
+            disabled={busy || !online}
             onClick={() =>
               void perform(async () => {
-                if (note.trim()) {
-                  setMessage("unsaved");
-                  return;
-                }
+                if (!mayChangeAccount()) return;
+                abortRef.current.abort();
                 await api("/api/auth/logout", {});
-                await refresh();
+                localStorage.setItem("cropcare.locked", "yes");
+                localStorage.removeItem("cropcare.activeOwner");
+                lockWorkspace();
               })
             }
           >
@@ -224,8 +523,10 @@ export default function AccountWorkspace() {
                 disabled={busy}
                 onClick={() =>
                   void perform(async () => {
+                    if (!mayChangeAccount()) return;
                     await api("/api/account/import", { confirm: true });
                     await refresh();
+                    await syncNow();
                     setMessage("imported");
                   })
                 }
@@ -248,7 +549,9 @@ export default function AccountWorkspace() {
               {t.keepRecords}
             </button>
           )}
-          {(!principal || showSignIn) && (
+          {(!principal ||
+            (principal.kind === "user" && !verified) ||
+            showSignIn) && (
             <>
               <form
                 className="account-form"
@@ -314,6 +617,7 @@ export default function AccountWorkspace() {
               onClick={() =>
                 void perform(async () => {
                   await api("/api/auth/guest", {});
+                  localStorage.removeItem("cropcare.locked");
                   await refresh();
                 })
               }
@@ -340,7 +644,11 @@ export default function AccountWorkspace() {
         <button
           className="language-button"
           aria-label={t.language}
-          onClick={() => setLocale(locale === "en" ? "hi" : "en")}
+          onClick={() => {
+            const next = locale === "en" ? "hi" : "en";
+            localStorage.setItem("cropcare.locale", next);
+            setLocale(next);
+          }}
         >
           <Languages size={19} aria-hidden="true" />
           {t.other}
@@ -385,6 +693,75 @@ export default function AccountWorkspace() {
             {t[message]}
           </p>
         )}
+        {store && (
+          <section className="sync-banner" aria-live="polite">
+            <strong>
+              {syncing
+                ? t.syncing
+                : attentionCount
+                  ? t.attention
+                  : pendingCount
+                    ? `${t.pending} · ${pendingCount}`
+                    : t.synced}
+            </strong>
+            {syncIssue && <p>{t[syncIssue]}</p>}
+            <div className="writing-actions">
+              <button
+                className="secondary-button"
+                disabled={syncing || !online}
+                onClick={() => void syncNow()}
+              >
+                {t.syncNow}
+              </button>
+              <button
+                className="secondary-button"
+                onClick={() => void exportBackup()}
+              >
+                {t.exportPending}
+              </button>
+            </div>
+            {attentionCount > 0 && <p>{t.blockedHelp}</p>}
+            <p>{t.storageNotice}</p>
+          </section>
+        )}
+        {guard && (
+          <section className="notice-banner" role="alert">
+            <p>{t.pendingGuard}</p>
+            <button
+              className="secondary-button"
+              disabled={!online || syncing}
+              onClick={() => void syncNow()}
+            >
+              {t.syncNow}
+            </button>
+            <button
+              className="secondary-button"
+              onClick={() => void exportBackup()}
+            >
+              {t.exportPending}
+            </button>
+            {exported && (
+              <label className="pending-confirmation">
+                <input
+                  type="checkbox"
+                  checked={leaveConfirmed}
+                  onChange={(event) => setLeaveConfirmed(event.target.checked)}
+                />
+                {t.keepPending}
+              </label>
+            )}
+          </section>
+        )}
+        {store && (
+          <SyncConflicts
+            store={store}
+            locale={locale}
+            onResolved={() => {
+              setMessage("changeSaved");
+              void syncNow();
+            }}
+          />
+        )}
         {!loaded ? (
           <p role="status">{t.loading}</p>
         ) : (
@@ -411,7 +788,7 @@ export default function AccountWorkspace() {
                       />
                       <button
                         className="primary-button"
-                        disabled={busy || !online || !fieldName.trim()}
+                        disabled={busy || !fieldName.trim()}
                       >
                         <Plus size={19} aria-hidden="true" />
                         {t.add}
@@ -426,10 +803,9 @@ export default function AccountWorkspace() {
                         value={fieldId}
                         onChange={(event) => {
                           setFieldId(event.target.value);
-                          setObservations([]);
                           setMessage("");
                         }}
-                        disabled={busy || !!note.trim()}
+                        disabled={busy || !!note.trim() || editing}
                       >
                         {fields.map((field) => (
                           <option key={field.id} value={field.id}>
@@ -438,6 +814,61 @@ export default function AccountWorkspace() {
                         ))}
                       </select>
                     </div>
+                  )}
+                  {fieldId && (
+                    <>
+                      <button
+                        className="secondary-button field-edit-button"
+                        disabled={
+                          busy ||
+                          fields.find((field) => field.id === fieldId)
+                            ?.syncState === "conflict" ||
+                          fields.find((field) => field.id === fieldId)
+                            ?.syncState === "blocked"
+                        }
+                        onClick={() => {
+                          setEditing(true);
+                          setEditedName(
+                            fields.find((field) => field.id === fieldId)
+                              ?.name ?? "",
+                          );
+                        }}
+                      >
+                        {t.editField}
+                      </button>
+                      {editing && (
+                        <form
+                          className="account-form"
+                          onSubmit={(event) => void saveFieldName(event)}
+                        >
+                          <label htmlFor="edited-field-name">
+                            {t.newFieldName}
+                          </label>
+                          <input
+                            id="edited-field-name"
+                            value={editedName}
+                            maxLength={120}
+                            required
+                            onChange={(event) =>
+                              setEditedName(event.target.value)
+                            }
+                          />
+                          <button
+                            className="primary-button"
+                            disabled={!editedName.trim()}
+                          >
+                            {t.saveFieldName}
+                          </button>
+                          <button
+                            className="secondary-button"
+                            type="button"
+                            onClick={() => setEditing(false)}
+                          >
+                            {t.cancel}
+                          </button>
+                        </form>
+                      )}
+                    </>
                   )}
                 </section>
                 <section className="panel" aria-labelledby="journal-title">
@@ -454,23 +885,23 @@ export default function AccountWorkspace() {
                           id="record-note"
                           value={note}
                           maxLength={2000}
-                          onChange={(event) => setNote(event.target.value)}
+                          onChange={(event) => writeNote(event.target.value)}
                           required
                           rows={3}
                         />
                         <p id="draft-notice">{t.draftNotice}</p>
                         <button
                           className="primary-button"
-                          disabled={busy || !online || !note.trim()}
+                          disabled={busy || !note.trim()}
                         >
                           {busy ? t.working : t.save}
                         </button>
                       </form>
-                      {observations.length === 0 ? (
+                      {visibleObservations.length === 0 ? (
                         <p className="empty-records">{t.noVisits}</p>
                       ) : (
                         <ol className="timeline">
-                          {observations.map((observation) => (
+                          {visibleObservations.map((observation) => (
                             <li key={observation.id}>
                               <time dateTime={observation.observedAt}>
                                 {new Date(
@@ -480,6 +911,9 @@ export default function AccountWorkspace() {
                                 )}
                               </time>
                               <p>{observation.note}</p>
+                              <span className="sync-state">
+                                {stateLabel(observation.syncState)}
+                              </span>
                             </li>
                           ))}
                         </ol>
@@ -494,6 +928,15 @@ export default function AccountWorkspace() {
             {principal && !importPending && accessPanel}
           </>
         )}
+        <OfflineInstall
+          locale={locale}
+          pending={
+            pendingCount +
+            (note.trim() ? 1 : 0) +
+            (fieldName.trim() ? 1 : 0) +
+            (editing ? 1 : 0)
+          }
+        />
         <footer className="preview-footer">
           <p>{t.previewNote}</p>
         </footer>

@@ -941,9 +941,17 @@ textarea {
 }
 
 .account-shell {
+  --muted: #415548;
   max-width: 1280px;
   margin: 0 auto;
   padding: 0 40px;
+}
+.account-shell > .topbar {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.account-shell .language-button {
+  border-color: #a3b5a1;
 }
 .account-main {
   max-width: 1080px;
@@ -1113,3 +1121,27 @@ textarea {
 .field-create .account-form {
   margin-top: 12px;
 }
+
+.sync-banner { background:#eaf2df; border-radius:20px; padding:20px; margin-bottom:24px; }
+.sync-banner > p { color:#3e5435; margin-top:12px; font-size:15px; }
+.sync-banner .writing-actions { justify-content:flex-start; }
+.sync-state { display:inline-flex; margin-top:12px; padding:5px 10px; border-radius:12px; background:#e4eddb; color:#344b2d; font-size:14px; font-weight:700; }
+.field-edit-button { margin-top:18px; }
+.sync-conflicts { margin-bottom:24px; }
+.sync-conflicts > p { margin-top:10px; color:var(--muted); }
+.conflict-item { margin-top:24px; padding-top:20px; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+.conflict-item h3 { font-size:19px; }
+.conflict-item > p { margin-top:12px; }
+.conflict-values { margin-top:18px; }
+.conflict-values h4 { font-size:16px; margin:0 0 10px; }
+.conflict-values dl { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:0; }
+.conflict-values dl > div { padding:16px; border-radius:14px; background:#f2f5ef; }
+.conflict-values dt { color:var(--muted); font-size:14px; }
+.conflict-values dd { margin:8px 0 0; white-space:pre-wrap; }
+.pending-confirmation { display:flex; align-items:center; gap:12px; min-height:48px; margin-top:14px; }
+.pending-confirmation input { width:24px; height:24px; accent-color:var(--forest); flex:none; }
+.notice-banner > button { margin:14px 8px 0 0; }
+.offline-install { padding:20px 0; color:var(--muted); font-size:14px; }
+.offline-install button { margin-top:14px; }
+.update-notice { margin-top:18px; padding:20px; border-radius:18px; background:#eaf2df; color:#344b2d; }
+@media(max-width:760px){.conflict-values dl{grid-template-columns:1fr}.sync-banner .writing-actions > button{flex:1}.sync-conflicts .writing-actions > button{width:100%}}

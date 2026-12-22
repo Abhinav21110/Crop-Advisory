@@ -45,7 +45,7 @@ export class OwnerDatabase extends Dexie {
       .upgrade(async (tx) => {
         const old = await tx.table("conflicts").toArray();
         await tx.table("issues").bulkPut(old);
-      await tx.table("outbox").toCollection().modify({attempted:true});
+        await tx.table("outbox").toCollection().modify({ attempted: true });
         await tx.table("metadata").put({ key: "schemaVersion", value: 3 });
       });
     this.conflicts = this.table("issues");

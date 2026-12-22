@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 export const metadata: Metadata = {
-  title: "CropCare · Field companion preview",
+  title: "CropCare · Field records",
   description:
-    "Explore CropCare’s local interface foundation for field notes, crop concerns and follow-ups.",
+    "Keep field notes on your device and sync them when connected.",
 };
+export const viewport: Viewport = { themeColor: "#283f33" };
 export default function RootLayout({
   children,
 }: {
