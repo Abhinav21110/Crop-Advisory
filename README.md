@@ -1,48 +1,42 @@
 # CropCare
 
-A mobile-first crop-care planner for keeping field visits, observations, concerns and follow-ups together. The main page opens your field workspace; `/preview` is an optional sample walkthrough. Guest records are stored on the device and sync to PostgreSQL when online.
+CropCare is a field journal for recording visits, observations, concerns and follow-ups. Start on the workspace at `/`; `/preview` is a separate sample walkthrough. The workspace supports English and Hindi.
 
-## Run locally
+## Start locally
 
-Use Node.js 26, npm, Docker Engine with Compose and Python 3 for legacy import tooling.
+Requirements: Node.js 26, npm, Docker Engine with Compose, and Python 3 for legacy import tooling.
 
 ```bash
 npm ci
 npm run dev:new
 ```
 
-Open [localhost:3000](http://localhost:3000) for the planner or [localhost:3000/preview](http://localhost:3000/preview) for the sample walkthrough.
-
-The runner prepares local configuration, starts infrastructure and applies migrations. Mailpit captures sign-in codes at [localhost:58025](http://localhost:58025). Stop the web process with Ctrl+C and use `npm run infra:down` to stop containers while retaining volumes.
+Open [localhost:3000](http://localhost:3000). The runner creates local configuration from `.env.example`, starts the local services, applies database migrations and starts the Next.js workspace. Local sign-in emails are captured by Mailpit at [localhost:58025](http://localhost:58025). Press Ctrl+C to stop the web process; `npm run infra:down` stops containers and retains their volumes.
 
 ## Field workflow
 
-1. Start a guest workspace, add a field and start a crop season. Guest records belong to this browser and can be lost if its data is cleared.
-2. Record visits with notes or photos; queued changes can be saved and reopened offline, then synced when online.
-3. Track a concern from a visit, update its status, and schedule or complete follow-ups.
-4. Add confirmed field coordinates for a three-day forecast. Use the wheat symptom checklist to record a possible match or uncertainty.
+Start as a guest or sign in by email. Add a field and crop season, record a visit with notes or a photo, then track concerns and follow-ups. Guest data stays associated with that browser until it is imported into an account. When signing in, use the offered guest import to move those records into the account.
 
-Email sign-in and account import depend on configured mail delivery; local Mailpit captures development sign-in codes. Wait for **Synced** before switching accounts. Pending records can be exported for safekeeping.
+Records are saved in browser storage and can be reopened offline after the workspace has loaded once. Changes sync when the connection returns; if a record changed in two places, review the conflict and choose which version to keep. Browser data can be removed when site data is cleared, and pending changes have not reached the server yet. Export pending records from the account panel before switching accounts or clearing browser data. Photos and sync require connectivity.
 
-## Weather and wheat checklist
+The field location uses confirmed coordinates and time zone for a three-day Open-Meteo forecast. A cached forecast can be shown when a request fails. The offline wheat leaf checklist reports possible matches or **Unsure**; review it before adding it to an observation. It is not a diagnosis or treatment recommendation.
 
-Save confirmed coordinates and a time zone in **Field location** to see a three-day Open-Meteo forecast. Cached forecasts show their age when a request fails.
+## Project map
 
-The offline **Check wheat leaf symptoms** checklist shows possible matches or **Unsure**. Review the result before adding it to an observation. It does not provide a diagnosis or treatment recommendation.
-
-## Architecture
-
-- `apps/web` contains the Next.js workspace, authentication and API routes.
-- `packages/domain` contains shared validation contracts.
-- `prisma` contains PostgreSQL migrations and the local seed.
-- Dexie stores owner-scoped records and pending changes on the device. Sync uses version checks and explicit conflict choices.
-- Photos are private in Vercel Blob on the hosted app and in S3-compatible RustFS locally. Mailpit captures local sign-in emails.
+- `apps/web` is the Next.js workspace, account flows and API.
+- `packages/domain` holds shared validation and data contracts.
+- `prisma` contains the database schema, migrations and local seed.
+- The browser uses Dexie for owner-scoped records and queued changes. Sync checks versions and offers conflict choices.
+- Hosted photos use private Vercel Blob storage; local development uses S3-compatible RustFS. Mailpit captures local sign-in messages.
+- The older Vite and Python app remains available separately through `npm run dev:local` for legacy records and recovery workflows.
 
 ## Checks
 
-With infrastructure running and migrations applied, run the app checks and browser tests.
+The CI workflow runs checks for the legacy frontend and Python backend, then separately prepares local infrastructure and checks the Next.js foundation, domain package, integration flows and bilingual browser workflow. To run the Next.js checks locally, prepare `.env` from `.env.example`, start infrastructure and generate the Prisma client first:
 
 ```bash
+npm run infra:up
+npm run prisma:generate
 npm run check:domain
 npm run check:web
 npm run infra:check
@@ -52,10 +46,6 @@ npx playwright install chromium
 npm run test:e2e:web
 ```
 
-For production-mode local offline testing, stop the development server, then run `npm run build:web` and `npm run start:web`.
+For production-mode offline checks, stop the development server, then run `npm run build:web` and `npm run start:web`.
 
-## Deployment and legacy records
-
-The [Vercel project](https://crop-advisory.vercel.app/) builds Next.js from `apps/web` with access to the monorepo root. It needs a migrated PostgreSQL database, a connected private Blob store, `AUTH_SECRET`, and SMTP credentials with a verified sender. The local defaults in `.env.example` are for development. [Vercel monorepo setup](https://vercel.com/docs/monorepos)
-
-The legacy app can run locally with `npm run dev:local` after installing its Python dependencies. See [migration and recovery](docs/operations/MIGRATION.md) before importing SQLite records.
+See [migration and recovery](docs/operations/MIGRATION.md) before importing SQLite records with the legacy tooling.
