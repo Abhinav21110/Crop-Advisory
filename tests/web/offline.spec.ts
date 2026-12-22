@@ -27,6 +27,32 @@ async function offlineNote(page: Page, context: BrowserContext, note: string) {
     .click();
   await expect(page.locator(".timeline")).toContainText(note);
 }
+test("home planner reopens its saved field and notes from the cached shell offline", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Continue as guest", exact: true })
+    .click();
+  await page.getByLabel("Field name", { exact: true }).fill("Offline home field");
+  await page.getByRole("button", { name: "Add field", exact: true }).click();
+  await expect(page.getByLabel("Select field", { exact: true })).toHaveValue(/.+/);
+  await page.getByLabel("What did you notice?", { exact: true }).fill("Saved on the home planner");
+  await page.getByRole("button", { name: "Save observation", exact: true }).click();
+  await expect(page.locator(".timeline")).toContainText("Saved on the home planner");
+  await page.waitForFunction(
+    () => !!navigator.serviceWorker.controller,
+    undefined,
+    { timeout: 20000 },
+  );
+
+  await context.setOffline(true);
+  await page.goto("/");
+  await expect(page.getByText("Offline home field", { exact: true })).toBeVisible();
+  await expect(page.locator(".timeline")).toContainText("Saved on the home planner");
+});
+
 test("offline save, reload, close/reopen and reconnect sync exactly once", async ({
   page,
   context,
