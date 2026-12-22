@@ -49,7 +49,7 @@ test("home planner reopens its saved field and notes from the cached shell offli
 
   await context.setOffline(true);
   await page.goto("/");
-  await expect(page.getByText("Offline home field", { exact: true })).toBeVisible();
+  await expect(page.locator(".planner-context")).toHaveText("Offline home field");
   await expect(page.locator(".timeline")).toContainText("Saved on the home planner");
 });
 
