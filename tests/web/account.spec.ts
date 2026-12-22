@@ -84,11 +84,11 @@ test("guest field and observation persist after reload, with usable Hindi and of
         .analyze()
     ).violations,
   ).toEqual([]);
+  const viewport = page.viewportSize();
+  expect(viewport).not.toBeNull();
   expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(viewport!.width);
   await page
     .getByRole("button", { name: "Switch language to English" })
     .click();
@@ -130,6 +130,46 @@ test("guest field and observation persist after reload, with usable Hindi and of
     );
   for (const control of controls)
     expect(control.height, String(control.name)).toBeGreaterThanOrEqual(48);
+});
+
+test("field workflow links appear when usable and focus their headings", async ({
+  page,
+}) => {
+  await page.goto("/account");
+  const nav = page.getByRole("navigation", { name: "Field workflow" });
+  await expect(nav).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Continue as guest", exact: true })
+    .click();
+  await expect(
+    page.getByText("Guest workspace", { exact: true }),
+  ).toBeVisible();
+  await expect(nav).toHaveCount(0);
+  const longName = "Field" + "W".repeat(115);
+  await page.getByLabel("Field name", { exact: true }).fill(longName);
+  await page.getByRole("button", { name: "Add field", exact: true }).click();
+  await expect(nav).toBeVisible();
+  await expect(
+    page.getByLabel("Select field", { exact: true }).locator("option:checked"),
+  ).toHaveText(longName);
+  for (const [link, target] of [
+    ["Today", "#today-title"],
+    ["Add observation", "#journal-title"],
+    ["Concerns", "#concerns-title"],
+  ]) {
+    await nav.getByRole("link", { name: link, exact: true }).click();
+    await expect(page.locator(target)).toBeFocused();
+  }
+  const viewport = page.viewportSize();
+  expect(viewport).not.toBeNull();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(viewport!.width);
+  expect(
+    await page
+      .locator(".account-main")
+      .evaluate((el) => getComputedStyle(el).overflowWrap),
+  ).toBe("anywhere");
 });
 
 test("email code, explicit guest import and fresh-browser isolation", async ({

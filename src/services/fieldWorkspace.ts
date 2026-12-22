@@ -75,7 +75,9 @@ export async function fieldRequest<T>(
   const body = await response.json().catch(() => null);
   if (!body || typeof body !== "object")
     throw new Error(
-      "The field service returned an unreadable response. Try again.",
+      response.ok
+        ? "The field service returned an unreadable response. Try again."
+        : "The field service is unavailable. You can try again later.",
     );
   if (!response.ok)
     throw new Error(body.error || "Could not reach your field. Try again.");

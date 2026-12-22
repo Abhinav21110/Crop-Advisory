@@ -25,8 +25,13 @@ test("field forecast recovers from an outage while journal remains usable", asyn
   let unavailable = false;
   let recovered = false;
   let requests = 0;
+  let finishRefresh!: () => void;
+  const pendingRefresh = new Promise<void>((resolve) => {
+    finishRefresh = resolve;
+  });
   await context.route("**/api/fields/*/weather", async (route) => {
     requests++;
+    if (unavailable) await pendingRefresh;
     await route.fulfill({
       status: unavailable ? 503 : 200,
       json: unavailable
@@ -63,10 +68,23 @@ test("field forecast recovers from an outage while journal remains usable", asyn
   await expect(forecast).toContainText("Open-Meteo", { timeout: 20000 });
   await expect(forecast).toContainText("23");
   unavailable = true;
-  await page
-    .getByRole("button", { name: "Refresh forecast", exact: true })
-    .click();
-  await expect.poll(() => requests).toBeGreaterThan(1);
+  const refresh = page.getByRole("button", {
+    name: "Refresh forecast",
+    exact: true,
+  });
+  await refresh.focus();
+  await refresh.press("Enter");
+  try {
+    await expect.poll(() => requests).toBeGreaterThan(1);
+    await expect(refresh).toBeDisabled();
+    await expect(refresh).toBeFocused();
+    await expect(forecast).toContainText("Open-Meteo");
+    await expect(forecast).toContainText("23");
+  } finally {
+    finishRefresh();
+  }
+  await expect(refresh).toBeEnabled();
+  await expect(refresh).toBeFocused();
   await expect(forecast).toContainText("Stale forecast");
   await expect(forecast).toContainText("Open-Meteo");
   await expect(

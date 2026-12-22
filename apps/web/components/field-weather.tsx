@@ -76,7 +76,11 @@ export function FieldWeather({
     const metadataKey = "forecast:" + id;
     const metadata = localDatabase(ownerId).metadata;
     async function load() {
-      setResult({ key, loading: true });
+      setResult((previous) =>
+        previous?.key === key
+          ? { ...previous, loading: true }
+          : { key, loading: true },
+      );
       try {
         if (!navigator.onLine) throw new Error("offline");
         const response = await fetch(
@@ -151,7 +155,9 @@ export function FieldWeather({
         <>
           <div aria-live="polite">
             {current?.loading && <p>{t.loading}</p>}
-            {current?.failed && !current.forecast && <p>{t.unavailable}</p>}
+            {current?.failed && !current.loading && !current.forecast && (
+              <p>{t.unavailable}</p>
+            )}
             {current?.forecast && (
               <>
                 {(stale || current.cached) && (
@@ -197,8 +203,10 @@ export function FieldWeather({
           <button
             className="secondary-button"
             type="button"
-            disabled={current?.loading}
-            onClick={() => setAttempt((n) => n + 1)}
+            aria-disabled={current?.loading}
+            onClick={() => {
+              if (!current?.loading) setAttempt((n) => n + 1);
+            }}
           >
             {t.refresh}
           </button>

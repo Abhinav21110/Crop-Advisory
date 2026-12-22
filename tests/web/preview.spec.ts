@@ -2,11 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 async function fits(page: Page) {
+  const viewport = page.viewportSize();
+  expect(viewport).not.toBeNull();
   expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBeTruthy();
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(viewport!.width);
 }
 async function accessible(page: Page) {
   const result = await new AxeBuilder({ page })
@@ -77,6 +77,11 @@ test("complete Hindi preview and accessible language switching", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "आज खेत में क्या देखना है",
   );
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "आज खेत में क्या देखना है",
+  );
   await accessible(page);
   for (const [navigation, title] of [
     ["खेत", "आपके खेत"],
@@ -92,6 +97,21 @@ test("complete Hindi preview and accessible language switching", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Your preferences",
   );
+});
+
+test("observation action precedes workflow controls in keyboard order", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const action = page.getByRole("button", {
+    name: "Add observation",
+    exact: true,
+  });
+  await action.focus();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "View concern", exact: true }),
+  ).toBeFocused();
 });
 
 test("writing preview is honest, clears and restores focus without sending records", async ({

@@ -25,6 +25,7 @@ import ObservationInput from "./observation-input";
 import ObservationPhoto from "./observation-photo";
 import VisitConcern from "./visit-concern";
 import { displayObservationNote } from "../lib/daily/notes";
+import { useWorkspaceLocale } from "../lib/use-workspace-locale";
 import { v4 as newRecordId } from "uuid";
 import {
   ArrowLeft,
@@ -72,7 +73,7 @@ async function api(path: string, body?: object) {
   return response.json();
 }
 export default function AccountWorkspace() {
-  const [locale, setLocale] = useState<"en" | "hi">("en");
+  const [locale, setLocale] = useWorkspaceLocale();
   const t = locale === "en" ? en : hi;
   const [principal, setPrincipal] = useState<Principal | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -245,9 +246,6 @@ export default function AccountWorkspace() {
     }
   }
   useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
-  useEffect(() => {
     const update = () => {
       setOnline(navigator.onLine);
       if (navigator.onLine) void syncNow();
@@ -265,8 +263,6 @@ export default function AccountWorkspace() {
     void Promise.resolve()
       .then(() => {
         setOnline(navigator.onLine);
-        const saved = localStorage.getItem("cropcare.locale");
-        if (saved === "hi") setLocale("hi");
         return refresh();
       })
       .catch(() => setError("error"))
@@ -691,11 +687,7 @@ export default function AccountWorkspace() {
         <button
           className="language-button"
           aria-label={t.language}
-          onClick={() => {
-            const next = locale === "en" ? "hi" : "en";
-            localStorage.setItem("cropcare.locale", next);
-            setLocale(next);
-          }}
+          onClick={() => setLocale(locale === "en" ? "hi" : "en")}
         >
           <Languages size={19} aria-hidden="true" />
           {t.other}
@@ -740,18 +732,22 @@ export default function AccountWorkspace() {
             {t[message]}
           </p>
         )}
-        {store && (
+        {loaded && principal && store && fields.length > 0 && (
           <nav
             className="workspace-nav"
             aria-label={locale === "hi" ? "खेत के काम" : "Field workflow"}
           >
             <a href="#today-title">{locale === "hi" ? "आज" : "Today"}</a>
-            <a href="#journal-title">
-              {locale === "hi" ? "दौरा जोड़ें" : "Add observation"}
-            </a>
-            <a href="#daily-concerns">
-              {locale === "hi" ? "समस्याएँ" : "Concerns"}
-            </a>
+            {selectedField && (
+              <>
+                <a href="#journal-title">
+                  {canWriteVisit ? t.addObservation : t.journal}
+                </a>
+                <a href="#concerns-title">
+                  {locale === "hi" ? "समस्याएँ" : "Concerns"}
+                </a>
+              </>
+            )}
             <a href="#fields-title">{t.fields}</a>
           </nav>
         )}
@@ -853,7 +849,9 @@ export default function AccountWorkspace() {
                   />
                 )}
                 <section className="panel" aria-labelledby="fields-title">
-                  <h2 id="fields-title">{t.fields}</h2>
+                  <h2 id="fields-title" tabIndex={-1}>
+                    {t.fields}
+                  </h2>
                   <p className="section-note">{t.notice}</p>
                   {fields.length === 0 && (
                     <p className="empty-records">{t.empty}</p>
@@ -1006,7 +1004,9 @@ export default function AccountWorkspace() {
                   className="panel journal-panel"
                   aria-labelledby="journal-title"
                 >
-                  <h2 id="journal-title">{t.journal}</h2>
+                  <h2 id="journal-title" tabIndex={-1}>
+                    {t.journal}
+                  </h2>
                   {fieldId ? (
                     <>
                       <p className="section-note">

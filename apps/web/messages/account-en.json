@@ -25,6 +25,7 @@
   "add": "Add field",
   "select": "Select field",
   "journal": "Field observations",
+  "addObservation": "Add observation",
   "noVisits": "No observations yet. Write what you noticed in this field.",
   "note": "What did you notice?",
   "save": "Save observation",

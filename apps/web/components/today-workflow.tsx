@@ -191,7 +191,9 @@ export default function TodayWorkflow({
   }
   return (
     <section className="panel today-workflow" aria-labelledby="today-title">
-      <h2 id="today-title">{t.today}</h2>
+      <h2 id="today-title" tabIndex={-1}>
+        {t.today}
+      </h2>
       {error && (
         <p role="alert" className="error-banner">
           {error}

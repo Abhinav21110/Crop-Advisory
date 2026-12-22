@@ -445,7 +445,7 @@ a {
   font-size: 14px;
 }
 .observation-action {
-  margin-top: 28px;
+  margin-bottom: 28px;
   background: var(--accent);
   border-radius: 24px;
   padding: 24px;
@@ -491,7 +491,7 @@ a {
   background: #3e5844;
 }
 .writing-preview {
-  margin-top: 20px;
+  margin-bottom: 28px;
   padding: 26px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -920,26 +920,6 @@ textarea {
   }
 }
 
-@media (max-width: 760px) {
-  .main {
-    display: flex;
-    flex-direction: column;
-  }
-  .page-heading {
-    order: -2;
-  }
-  .observation-action {
-    order: -1;
-    margin-top: 0;
-    margin-bottom: 24px;
-  }
-  .writing-preview {
-    order: -1;
-    margin-top: 0;
-    margin-bottom: 24px;
-  }
-}
-
 .account-shell {
   --muted: #415548;
   max-width: 1280px;
@@ -957,6 +937,7 @@ textarea {
   max-width: 1080px;
   margin: 0 auto;
   padding: 24px 0 64px;
+  overflow-wrap: anywhere;
 }
 .account-back {
   display: inline-flex;
@@ -1065,7 +1046,8 @@ textarea {
   margin: 12px 0;
   max-width: 65ch;
 }
-.account-main button:disabled {
+.account-main button:disabled,
+.account-main button[aria-disabled="true"] {
   cursor: not-allowed;
   opacity: 0.65;
 }

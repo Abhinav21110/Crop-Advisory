@@ -39,6 +39,24 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+test("sample field explains an unavailable service and remains retryable", async ({
+  page,
+}) => {
+  await page.route("**/api/workspace/sample", (route) =>
+    route.fulfill({ status: 404, contentType: "text/html", body: "Not found" }),
+  );
+  await page.goto("/");
+  const open = page.getByRole("button", {
+    name: "Open sample field",
+    exact: true,
+  });
+  await open.click();
+  await expect(page.getByRole("alert")).toContainText(
+    "The field service is unavailable.",
+  );
+  await expect(open).toBeEnabled();
+});
+
 test("journal, draft recovery, save feedback, and field navigation", async ({
   page,
 }) => {

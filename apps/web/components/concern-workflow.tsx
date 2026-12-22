@@ -249,7 +249,9 @@ export default function ConcernWorkflow({
       className="panel concern-workflow"
       aria-labelledby="concerns-title"
     >
-      <h2 id="concerns-title">{t.title}</h2>
+      <h2 id="concerns-title" tabIndex={-1}>
+        {t.title}
+      </h2>
       {locked && <p className="notice-banner">{t.locked}</p>}
       {concerns.length > 0 ? (
         <>

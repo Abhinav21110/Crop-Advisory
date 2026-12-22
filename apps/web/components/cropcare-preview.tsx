@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import en from "../messages/en.json";
 import hi from "../messages/hi.json";
+import { useWorkspaceLocale } from "../lib/use-workspace-locale";
 
 type Messages = typeof en;
 type View = "today" | "fields" | "concerns" | "more";
@@ -34,7 +35,7 @@ const destinations = [
 ] as const;
 
 export default function CropCarePreview() {
-  const [locale, setLocale] = useState<"en" | "hi">("en");
+  const [locale, setLocale] = useWorkspaceLocale();
   const [view, setView] = useState<View>("today");
   const [selected, setSelected] = useState(0);
   const [writing, setWriting] = useState(false);
@@ -44,9 +45,6 @@ export default function CropCarePreview() {
   const addButton = useRef<HTMLButtonElement>(null);
   const t: Messages = locale === "en" ? en : hi;
   const fields = [t.northField, t.canalField, t.homeField];
-  useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
   function navigate(next: View) {
     setView(next);
     requestAnimationFrame(() => heading.current?.focus());
@@ -162,6 +160,79 @@ export default function CropCarePreview() {
           </div>
           {view === "today" && (
             <>
+              <section className="observation-action">
+                <div>
+                  <span className="action-icon">
+                    <BookOpen size={23} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2>{t.observationTitle}</h2>
+                    <p>{t.observationIntro}</p>
+                  </div>
+                </div>
+                <button
+                  ref={addButton}
+                  className="primary-button"
+                  type="button"
+                  aria-expanded={writing}
+                  aria-controls={writing ? "observation-preview" : undefined}
+                  onClick={openWriting}
+                >
+                  <Plus size={21} aria-hidden="true" />
+                  {t.addObservation}
+                </button>
+              </section>
+              {writing && (
+                <section
+                  id="observation-preview"
+                  className="writing-preview"
+                  aria-labelledby="writing-title"
+                >
+                  <div className="section-heading">
+                    <h2 id="writing-title">{t.writingTitle}</h2>
+                    <button
+                      className="icon-button"
+                      type="button"
+                      onClick={closeWriting}
+                      aria-label={t.close}
+                    >
+                      <X size={22} aria-hidden="true" />
+                    </button>
+                  </div>
+                  <p id="writing-description">{t.writingDisclaimer}</p>
+                  <label htmlFor="preview-note">
+                    {t.observationLabel} · {fields[selected]}
+                  </label>
+                  <textarea
+                    ref={textarea}
+                    id="preview-note"
+                    rows={3}
+                    maxLength={2000}
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    aria-describedby="writing-description"
+                  />
+                  <div className="writing-actions">
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      onClick={() => {
+                        setDraft("");
+                        textarea.current?.focus();
+                      }}
+                    >
+                      {t.clearPreview}
+                    </button>
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      onClick={closeWriting}
+                    >
+                      {t.close}
+                    </button>
+                  </div>
+                </section>
+              )}
               <div className="today-layout">
                 <div className="daily-work">
                   <div className="section-heading">
@@ -245,79 +316,6 @@ export default function CropCarePreview() {
                   </section>
                 </div>
               </div>
-              <section className="observation-action">
-                <div>
-                  <span className="action-icon">
-                    <BookOpen size={23} aria-hidden="true" />
-                  </span>
-                  <div>
-                    <h2>{t.observationTitle}</h2>
-                    <p>{t.observationIntro}</p>
-                  </div>
-                </div>
-                <button
-                  ref={addButton}
-                  className="primary-button"
-                  type="button"
-                  aria-expanded={writing}
-                  aria-controls="observation-preview"
-                  onClick={openWriting}
-                >
-                  <Plus size={21} aria-hidden="true" />
-                  {t.addObservation}
-                </button>
-              </section>
-              {writing && (
-                <section
-                  id="observation-preview"
-                  className="writing-preview"
-                  aria-labelledby="writing-title"
-                >
-                  <div className="section-heading">
-                    <h2 id="writing-title">{t.writingTitle}</h2>
-                    <button
-                      className="icon-button"
-                      type="button"
-                      onClick={closeWriting}
-                      aria-label={t.close}
-                    >
-                      <X size={22} aria-hidden="true" />
-                    </button>
-                  </div>
-                  <p id="writing-description">{t.writingDisclaimer}</p>
-                  <label htmlFor="preview-note">
-                    {t.observationLabel} · {fields[selected]}
-                  </label>
-                  <textarea
-                    ref={textarea}
-                    id="preview-note"
-                    rows={3}
-                    maxLength={2000}
-                    value={draft}
-                    onChange={(event) => setDraft(event.target.value)}
-                    aria-describedby="writing-description"
-                  />
-                  <div className="writing-actions">
-                    <button
-                      className="secondary-button"
-                      type="button"
-                      onClick={() => {
-                        setDraft("");
-                        textarea.current?.focus();
-                      }}
-                    >
-                      {t.clearPreview}
-                    </button>
-                    <button
-                      className="secondary-button"
-                      type="button"
-                      onClick={closeWriting}
-                    >
-                      {t.close}
-                    </button>
-                  </div>
-                </section>
-              )}
             </>
           )}
           {view === "fields" && (
