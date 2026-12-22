@@ -377,6 +377,7 @@ export default function CropCarePreview() {
                 </button>
               </section>
               <section className="panel">
+                <Link className="secondary-button" href="/account">{t.accountRecords}</Link>
                 <CircleHelp size={27} aria-hidden="true" />
                 <h2>{t.about}</h2>
                 <p>{t.aboutText}</p>

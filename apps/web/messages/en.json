@@ -65,5 +65,6 @@
   "about": "About CropCare",
   "aboutText": "CropCare brings field records, crop concerns and follow-ups together. This is the new interface foundation.",
   "notAvailable": "Accounts, live weather, offline saving and synchronization are not part of this preview.",
-  "sampleNotice": "Sample information only. This preview does not save or send farm records."
+  "sampleNotice": "Sample information only. This preview does not save or send farm records.",
+  "accountRecords": "Account and records"
 }

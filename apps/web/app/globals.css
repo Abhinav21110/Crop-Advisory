@@ -939,3 +939,177 @@ textarea {
     margin-bottom: 24px;
   }
 }
+
+.account-shell {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+.account-main {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 0 64px;
+}
+.account-back {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 48px;
+  margin-bottom: 22px;
+  color: var(--forest);
+  font-weight: 700;
+}
+.account-access {
+  margin-bottom: 24px;
+}
+.account-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+  max-width: 580px;
+}
+.account-form label {
+  font-weight: 700;
+}
+.account-form input,
+.account-form select {
+  min-width: 0;
+  width: 100%;
+  min-height: 52px;
+  border: 1px solid #8b9e8c;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 16px;
+}
+.account-form button {
+  justify-self: start;
+  margin-top: 6px;
+}
+.account-form .writing-actions {
+  margin-top: 0;
+  justify-content: flex-start;
+}
+.account-form p {
+  color: var(--muted);
+}
+.records-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: 24px;
+}
+.records-layout > *,
+.account-main .panel {
+  min-width: 0;
+}
+.account-main .timeline p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.account-main .timeline time {
+  color: var(--muted);
+  font-size: 14px;
+}
+.account-main .timeline li {
+  padding: 18px;
+}
+.guest-start {
+  margin-top: 22px;
+}
+.empty-records {
+  color: var(--muted);
+  margin-top: 20px;
+}
+.notice-banner,
+.error-banner,
+.success-banner {
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  border-radius: 16px;
+}
+.notice-banner {
+  background: #fff2ce;
+  color: #57431a;
+}
+.error-banner {
+  background: #fcece6;
+  color: #713825;
+}
+.error-banner button {
+  margin-top: 12px;
+}
+.success-banner {
+  background: #e5f2da;
+  color: #294528;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.import-prompt {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.import-prompt p {
+  margin: 12px 0;
+  max-width: 65ch;
+}
+.account-main button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+.account-main .account-access > button {
+  display: inline-flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+@media (max-width: 760px) {
+  .account-shell {
+    padding: 0 20px;
+  }
+  .account-main {
+    padding-top: 12px;
+  }
+  .records-layout {
+    grid-template-columns: 1fr;
+  }
+  .account-main .account-form button {
+    width: 100%;
+    justify-self: stretch;
+  }
+  .account-main .page-heading h1 {
+    font-size: 28px;
+  }
+  .account-main .section-heading {
+    flex-wrap: wrap;
+  }
+  .account-main .account-back {
+    font-size: 15px;
+  }
+}
+.account-main .records-layout {
+  margin-bottom: 24px;
+}
+.field-create {
+  margin-top: 18px;
+}
+.field-create summary {
+  min-height: 48px;
+  display: list-item;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--forest);
+}
+.field-create summary:focus-visible,
+.account-form input:focus-visible,
+.account-form select:focus-visible {
+  outline: 3px solid #376d2d;
+  outline-offset: 4px;
+}
+.field-create .account-form {
+  margin-top: 12px;
+}
