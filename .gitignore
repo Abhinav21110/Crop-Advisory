@@ -94,3 +94,8 @@ coverage/
 apps/web/generated/
 apps/web/next-env.d.ts
 /test-results-web/
+
+# Private migration sources and backups
+*.sqlite3
+*.sqlite3-*
+/backups/
