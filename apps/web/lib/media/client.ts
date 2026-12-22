@@ -1,4 +1,5 @@
-const MAX_BYTES = 5 * 1024 * 1024;
+// Keep the encoded upload below Vercel's 4.5 MB function request limit.
+const MAX_BYTES = 4 * 1024 * 1024;
 const MAX_EDGE = 1920;
 /** Decode/re-encode pixels so stored upload bytes omit source metadata. */
 export async function prepareObservationImage(
@@ -44,7 +45,7 @@ export async function prepareObservationImage(
         };
     }
     throw new Error(
-      "Image is still too large after compression (maximum 5 MB)",
+      "Image is still too large after compression (maximum 4 MB)",
     );
   } finally {
     bitmap.close();

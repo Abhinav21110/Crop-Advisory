@@ -58,7 +58,7 @@ async function uploaded(bytes: Buffer, type: string) {
   return asset;
 }
 describe("real private S3 and migration", () => {
-  it("signs uploads, decodes images and enforces media owner boundaries", async () => {
+  it("stores uploads privately, decodes images and enforces owner boundaries", async () => {
     const bytes = await sharp({
       create: { width: 2000, height: 1000, channels: 3, background: "green" },
     })

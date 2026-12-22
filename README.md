@@ -37,7 +37,7 @@ The offline **Check wheat leaf symptoms** checklist shows possible matches or **
 - `packages/domain` contains shared validation contracts.
 - `prisma` contains PostgreSQL migrations and the local seed.
 - Dexie stores owner-scoped records and pending changes on the device. Sync uses version checks and explicit conflict choices.
-- Private photo storage uses an S3-compatible service. The local stack provides RustFS and Mailpit.
+- Photos are private in Vercel Blob on the hosted app and in S3-compatible RustFS locally. Mailpit captures local sign-in emails.
 
 ## Checks
 
@@ -55,10 +55,8 @@ npm run test:e2e:web
 
 For production-mode local offline testing, stop the development server, then run `npm run build:web` and `npm run start:web`.
 
-## Public status and legacy records
+## Deployment and legacy records
 
-[Crop-advisory.vercel.app](https://crop-advisory.vercel.app/) still serves the legacy interface. Its `/account` and field API routes return 404.
-
-For the current app, set the Vercel Root Directory to `apps/web` and include files outside that directory. The app's Vercel build generates Prisma Client before building Next.js. Provision PostgreSQL, apply the migrations, and configure private S3-compatible storage, authentication and SMTP before promoting a preview. Test photo uploads against your function size limit. [Vercel monorepo setup](https://vercel.com/docs/monorepos) · [Function limits](https://vercel.com/docs/functions/limitations)
+The [Vercel project](https://crop-advisory.vercel.app/) builds Next.js from `apps/web` with access to the monorepo root. It needs a migrated PostgreSQL database, a connected private Blob store, `AUTH_SECRET`, and SMTP credentials with a verified sender. The local defaults in `.env.example` are for development. [Vercel monorepo setup](https://vercel.com/docs/monorepos)
 
 The legacy app can run locally with `npm run dev:local` after installing its Python dependencies. See [migration and recovery](docs/operations/MIGRATION.md) before importing SQLite records.

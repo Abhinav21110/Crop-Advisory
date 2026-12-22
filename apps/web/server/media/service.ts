@@ -6,7 +6,6 @@ import { lockOwner } from "../services/core";
 import {
   readPrivate,
   putPrivate,
-  signedUpload,
   deletePrivate,
 } from "./storage";
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -94,7 +93,6 @@ export async function uploadMedia(
   }
   if (length !== asset.sizeBytes) throw new Error("invalid_media");
   const bytes = Buffer.concat(chunks);
-  // The upstream signed URL never leaves this same-origin, owner-checked proxy.
   await prisma.$transaction(
     async (tx) => {
       await lockOwner(tx, ownerId);
@@ -108,21 +106,11 @@ export async function uploadMedia(
         },
       });
       if (!current) throw new Error("expired_upload");
-      const url = await signedUpload(
+      await putPrivate(
         current.storageKey + ".pending",
-        current.contentType,
         bytes,
+        current.contentType,
       );
-      const result = await fetch(url, {
-        method: "PUT",
-        headers: {
-          "content-type": current.contentType,
-          "content-length": String(length),
-        },
-        body: bytes,
-        signal: AbortSignal.timeout(20000),
-      });
-      if (!result.ok) throw new Error("storage_unavailable");
     },
     { timeout: 30000 },
   );

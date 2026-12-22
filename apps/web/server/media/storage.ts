@@ -6,7 +6,9 @@ import {
   S3Client,
   DeleteObjectCommand,
 } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { del, get, put } from "@vercel/blob";
+
+const hasBlobStore = () => Boolean(process.env.BLOB_STORE_ID);
 export const bucket = () => process.env.S3_BUCKET ?? "crop-advisory-local";
 export const storage = () =>
   new S3Client({
@@ -41,6 +43,16 @@ export async function putPrivate(
   bytes: Uint8Array,
   contentType: string,
 ) {
+  const abortSignal = AbortSignal.timeout(20000);
+  if (hasBlobStore()) {
+    await put(key, Buffer.from(bytes), {
+      access: "private",
+      contentType,
+      allowOverwrite: true,
+      abortSignal,
+    });
+    return;
+  }
   await ensureBucket();
   await storage().send(
     new PutObjectCommand({
@@ -49,9 +61,15 @@ export async function putPrivate(
       Body: bytes,
       ContentType: contentType,
     }),
+    { abortSignal },
   );
 }
 export async function readPrivate(key: string) {
+  if (hasBlobStore()) {
+    const object = await get(key, { access: "private", useCache: false });
+    if (!object?.stream) throw new Error("missing_media");
+    return new Uint8Array(await new Response(object.stream).arrayBuffer());
+  }
   const object = await storage().send(
     new GetObjectCommand({ Bucket: bucket(), Key: key }),
   );
@@ -59,23 +77,9 @@ export async function readPrivate(key: string) {
   return object.Body.transformToByteArray();
 }
 export async function deletePrivate(key: string) {
+  if (hasBlobStore()) {
+    await del(key);
+    return;
+  }
   await storage().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }));
-}
-export async function signedUpload(
-  key: string,
-  contentType: string,
-  bytes: Uint8Array,
-) {
-  await ensureBucket();
-  return getSignedUrl(
-    storage(),
-    new PutObjectCommand({
-      Bucket: bucket(),
-      Key: key,
-      ContentType: contentType,
-      ContentLength: bytes.byteLength,
-      Body: bytes,
-    }),
-    { expiresIn: 300 },
-  );
 }
