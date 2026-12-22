@@ -28,7 +28,6 @@ import { displayObservationNote } from "../lib/daily/notes";
 import { useWorkspaceLocale } from "../lib/use-workspace-locale";
 import { v4 as newRecordId } from "uuid";
 import {
-  ArrowLeft,
   Check,
   Languages,
   LogOut,
@@ -708,10 +707,6 @@ export default function AccountWorkspace() {
         </button>
       </header>
       <main id="account-main" className="account-main" tabIndex={-1}>
-        <Link href="/" className="account-back">
-          <ArrowLeft size={18} aria-hidden="true" />
-          {t.back}
-        </Link>
         <div className="page-heading">
           <div>
             <h1>{t.title}</h1>
