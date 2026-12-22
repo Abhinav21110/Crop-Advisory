@@ -603,7 +603,10 @@ export default function AccountWorkspace() {
                   <label htmlFor="email">{t.email}</label>
                   <input id="email" type="email" autoComplete="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} required disabled={busy || sent} />
                   {sent && <><p role="status">{t.sent}</p><label htmlFor="code">{t.code}</label><input id="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} value={code} onChange={(event) => setCode(event.target.value)} required /></>}
-                  <button className="secondary-button" disabled={busy || !online}>{busy ? t.working : sent ? t.verify : t.send}</button>
+                  <div className="writing-actions">
+                    <button className="secondary-button" disabled={busy || !online}>{busy ? t.working : sent ? t.verify : t.send}</button>
+                    {sent && <button type="button" className="secondary-button" disabled={busy} onClick={() => { setSent(false); setCode(""); }}>{t.cancel}</button>}
+                  </div>
                 </form>
                 <p className="section-note">{t.mail} {sent && t.codeHelp}</p>
               </details>
