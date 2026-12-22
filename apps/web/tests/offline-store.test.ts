@@ -277,4 +277,92 @@ describe("owner-scoped offline store", () => {
     s.putMedia = original;
     await s.db.delete();
   });
+  it("preserves every offline concern transition and orders season closure after its work", async () => {
+    const s = fresh("daily-order");
+    await s.save("field", "f", { name: "Plot" });
+    await s.save("season", "s", {
+      fieldId: "f",
+      crop: "Wheat",
+      status: "active",
+    });
+    await s.save("concern", "c", {
+      fieldId: "f",
+      seasonId: "s",
+      title: "Leaves",
+      status: "open",
+    });
+    await s.save("concern", "c", { status: "monitoring" });
+    await s.save("concern", "c", {
+      status: "treated",
+      treatmentNote: "Recorded action",
+    });
+    await s.save("concern", "c", { status: "resolved" });
+    await s.save("task", "t", {
+      fieldId: "f",
+      seasonId: "s",
+      concernId: "c",
+      title: "Visit",
+    });
+    await s.save("task", "t", {
+      completedAt: new Date().toISOString(),
+      checkup: "better",
+    });
+    await s.save("season", "s", { status: "closed" });
+    const ops = await s.pending();
+    expect(
+      ops
+        .filter((op) => op.entity === "concern")
+        .map((op) => op.changes.status),
+    ).toEqual(["open", "monitoring", "treated", "resolved"]);
+    expect(ops.at(-1)?.changes.status).toBe("closed");
+    expect(ops.filter((op) => op.entity === "season")).toHaveLength(2);
+    const create = ops.find((op) => op.entity === "season")!;
+    await s.acknowledge(create.operationId, 1, {
+      id: "s",
+      fieldId: "f",
+      crop: "Wheat",
+      status: "active",
+      version: 1,
+    });
+    expect((await s.pending()).at(-1)?.baseVersion).toBe(1);
+    await s.db.delete();
+  });
+  it("orders close-to-next-season and archive causally across parent records", async () => {
+    const s = fresh("daily-parents");
+    await s.save("field", "f", { name: "Plot", archived: false });
+    await s.save("season", "old", {
+      fieldId: "f",
+      crop: "Wheat",
+      status: "active",
+    });
+    await s.save("observation", "visit", {
+      fieldId: "f",
+      seasonId: "old",
+      note: "Keep",
+    });
+    await s.save("season", "old", { status: "closed" });
+    await s.save("season", "next", {
+      fieldId: "f",
+      crop: "Rice",
+      status: "active",
+    });
+    await s.save("observation", "next-visit", {
+      fieldId: "f",
+      seasonId: "next",
+      note: "New crop",
+    });
+    await s.save("field", "f", { archived: true });
+    await s.save("field", "f", { archived: false });
+    const ops = await s.pending();
+    const index = (id: string, status?: string) =>
+      ops.findIndex(
+        (op) => op.recordId === id && (!status || op.changes.status === status),
+      );
+    expect(index("old", "closed")).toBeGreaterThan(index("visit"));
+    expect(index("next")).toBeGreaterThan(index("old", "closed"));
+    expect(index("next-visit")).toBeGreaterThan(index("next"));
+    expect(ops.at(-2)?.changes.archived).toBe(true);
+    expect(ops.at(-1)?.changes.archived).toBe(false);
+    await s.db.delete();
+  });
 });

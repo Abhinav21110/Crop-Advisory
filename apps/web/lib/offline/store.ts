@@ -116,6 +116,7 @@ export class LocalStore {
           .sort((a, b) => a.createdAt - b.createdAt);
         const last = queued.at(-1);
         const eventful =
+          (entity === "field" && "archived" in changes) ||
           (entity === "season" && changes.status === "closed") ||
           (entity === "concern" &&
             ("status" in changes || "treatmentNote" in changes)) ||
@@ -171,25 +172,83 @@ export class LocalStore {
       observation: 3,
       task: 4,
     };
-    return all
-      .filter(
+    const records = await this.list();
+    const dataFor = (op: (typeof all)[number]) => ({
+      ...records.find((r) => r.entity === op.entity && r.id === op.recordId)
+        ?.data,
+      ...op.changes,
+    });
+    const fieldFor = (op: (typeof all)[number]) =>
+      op.entity === "field" ? op.recordId : dataFor(op).fieldId;
+    const waiting = all.filter(
+      (op) =>
+        op.status === "pending" && !blocked.has(op.entity + ":" + op.recordId),
+    );
+    const ordered: typeof all = [];
+    while (waiting.length) {
+      const eligible = waiting.filter(
         (op) =>
-          op.status === "pending" &&
-          !blocked.has(op.entity + ":" + op.recordId),
-      )
-      .sort((a, b) => {
-        // Closing a season must follow all visits and work completed while offline.
-        const aRank =
-          a.entity === "season" && a.changes.status === "closed"
-            ? 9
-            : rank[a.entity];
-        const bRank =
-          b.entity === "season" && b.changes.status === "closed"
-            ? 9
-            : rank[b.entity];
-        return aRank - bRank || a.createdAt - b.createdAt;
+          !waiting.some((other) => {
+            if (other === op) return false;
+            const references = dataFor(op);
+            if (
+              other.action === "create" &&
+              [
+                references.fieldId,
+                references.seasonId,
+                references.concernId,
+              ].includes(other.recordId)
+            )
+              return true;
+            if (
+              other.entity === op.entity &&
+              other.recordId === op.recordId &&
+              other.createdAt < op.createdAt
+            )
+              return true;
+            // Close only after all edits made in that season have reached the server.
+            if (
+              op.entity === "season" &&
+              op.changes.status === "closed" &&
+              dataFor(other).seasonId === op.recordId
+            )
+              return true;
+            // A new season for the same field follows its earlier queued closure.
+            if (
+              op.entity === "season" &&
+              op.action === "create" &&
+              other.entity === "season" &&
+              other.changes.status === "closed" &&
+              fieldFor(op) === fieldFor(other) &&
+              other.createdAt < op.createdAt
+            )
+              return true;
+            // Archiving never strands visits saved before the archive action.
+            return (
+              op.entity === "field" &&
+              op.changes.archived === true &&
+              fieldFor(other) === op.recordId &&
+              other.createdAt < op.createdAt
+            );
+          }),
+      );
+      if (!eligible.length) break;
+      eligible.sort((a, b) => {
+        const priority = (op: typeof a) =>
+          op.entity === "field" && op.changes.archived === true
+            ? 10
+            : op.entity === "season" && op.changes.status === "closed"
+              ? 9
+              : rank[op.entity];
+        return priority(a) - priority(b) || a.createdAt - b.createdAt;
       });
+      const next = eligible[0]!;
+      ordered.push(next);
+      waiting.splice(waiting.indexOf(next), 1);
+    }
+    return ordered;
   }
+
   async markInflight(operationId: string) {
     const op = await this.db.outbox.get(operationId);
     if (op?.ownerId === this.ownerId)

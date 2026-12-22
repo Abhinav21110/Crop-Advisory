@@ -16,6 +16,13 @@ import {
 } from "../lib/sync/coordinator";
 import SyncConflicts from "./sync-conflicts";
 import OfflineInstall from "./offline-install";
+import SeasonWorkflow from "./season-workflow";
+import ConcernWorkflow from "./concern-workflow";
+import TodayWorkflow from "./today-workflow";
+import ObservationInput from "./observation-input";
+import ObservationPhoto from "./observation-photo";
+import VisitConcern from "./visit-concern";
+import { displayObservationNote } from "../lib/daily/notes";
 import { v4 as newRecordId } from "uuid";
 import {
   ArrowLeft,
@@ -28,8 +35,14 @@ import {
 import en from "../messages/account-en.json";
 import hi from "../messages/account-hi.json";
 
-type Field = { id: string; name: string; syncState: SyncState };
+type Field = {
+  id: string;
+  name: string;
+  syncState: SyncState;
+  archived?: boolean;
+};
 type Observation = {
+  seasonId?: string;
   fieldId: string;
   id: string;
   note: string | null;
@@ -71,6 +84,25 @@ export default function AccountWorkspace() {
   const [sent, setSent] = useState(false);
   const [fields, setFields] = useState<Field[]>([]);
   const [fieldId, setFieldId] = useState("");
+  const [seasonId, setSeasonId] = useState("");
+  const [concernId, setConcernId] = useState("");
+  const [linkConcern, setLinkConcern] = useState(false);
+  const [closedSeason, setClosedSeason] = useState(false);
+  const [photoDirty, setPhotoDirty] = useState(false);
+  const [seasonDirty, setSeasonDirty] = useState(false);
+  const [concernDirty, setConcernDirty] = useState(false);
+  const [taskDirty, setTaskDirty] = useState(false);
+  const [visitDrafts, setVisitDrafts] = useState<Record<string, boolean>>({});
+  const visitDirty = Object.values(visitDrafts).some(Boolean);
+  const trackVisitDirty = useCallback(
+    (id: string, dirty: boolean) =>
+      setVisitDrafts((old) =>
+        old[id] === dirty ? old : { ...old, [id]: dirty },
+      ),
+    [],
+  );
+  const workflowDirty =
+    photoDirty || seasonDirty || concernDirty || taskDirty || visitDirty;
   const [fieldName, setFieldName] = useState("");
   const [note, setNote] = useState("");
   const [observations, setObservations] = useState<Observation[]>([]);
@@ -119,7 +151,14 @@ export default function AccountWorkspace() {
       setStore(local);
       setFields([]);
       setObservations([]);
+      setPhotoDirty(false);
+      setSeasonDirty(false);
+      setConcernDirty(false);
+      setTaskDirty(false);
+      setVisitDrafts({});
       setFieldId("");
+      setSeasonId("");
+      setConcernId("");
       noteRef.current = "";
       setNote("");
       setGuard(false);
@@ -141,6 +180,11 @@ export default function AccountWorkspace() {
     setFieldId("");
     noteRef.current = "";
     setNote("");
+    setPhotoDirty(false);
+    setSeasonDirty(false);
+    setConcernDirty(false);
+    setTaskDirty(false);
+    setVisitDrafts({});
     setPendingCount(0);
     setAttentionCount(0);
   }
@@ -245,6 +289,7 @@ export default function AccountWorkspace() {
           .map((row) => ({
             id: row.id,
             name: String(row.data.name),
+            archived: !!row.data.archived,
             syncState: row.syncState,
           })),
       );
@@ -257,6 +302,7 @@ export default function AccountWorkspace() {
             observedAt: String(row.data.observedAt ?? row.data.createdAt),
             syncState: row.syncState,
             fieldId: String(row.data.fieldId),
+            seasonId: row.data.seasonId ? String(row.data.seasonId) : undefined,
           })),
       );
       const signature = JSON.stringify([
@@ -295,6 +341,13 @@ export default function AccountWorkspace() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store]);
   useEffect(() => {
+    if (!store || !seasonId) return;
+    const sub = liveQuery(() => store.get("season", seasonId)).subscribe(
+      (row) => setClosedSeason(row?.data.status === "closed"),
+    );
+    return () => sub.unsubscribe();
+  }, [store, seasonId]);
+  useEffect(() => {
     if (!store || !fieldId) return;
     let live = true;
     store.db.metadata.get("draft:" + fieldId).then((row) => {
@@ -312,11 +365,11 @@ export default function AccountWorkspace() {
     };
   }, [store, fieldId]);
   useEffect(() => {
-    if (!note.trim() && !fieldName.trim() && !editing) return;
+    if (!note.trim() && !fieldName.trim() && !editing && !workflowDirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [note, fieldName, editing]);
+  }, [note, fieldName, editing, workflowDirty]);
   function writeNote(value: string) {
     noteRef.current = value;
     setNote(value);
@@ -343,7 +396,7 @@ export default function AccountWorkspace() {
     }
   }
   function mayChangeAccount(reauth = false) {
-    if (note.trim() || fieldName.trim() || editing) {
+    if (note.trim() || fieldName.trim() || editing || workflowDirty) {
       setMessage("unsaved");
       return false;
     }
@@ -405,40 +458,18 @@ export default function AccountWorkspace() {
     setBusy(true);
     setError("");
     void selected
-      .save("field", newRecordId(), { name: fieldName.trim() })
+      .save("field", newRecordId(), {
+        name: fieldName.trim(),
+        timezone: "Asia/Kolkata",
+      })
       .then((record) => {
         if (storeRef.current !== selected) return;
         setFieldName("");
         setFieldId(record.id);
-        setMessage("saved");
-        setExported(false);
-        setLeaveConfirmed(false);
-        void syncNow(selected);
-      })
-      .catch(() => setError("storageError"))
-      .finally(() => setBusy(false));
-  }
-  function saveNote(event: FormEvent) {
-    event.preventDefault();
-    if (!store) return;
-    const selected = store;
-    const submitted = note;
-    const target = fieldId;
-    setBusy(true);
-    setError("");
-    void selected
-      .save("observation", newRecordId(), {
-        fieldId: target,
-        note: submitted.trim(),
-        observedAt: new Date().toISOString(),
-      })
-      .then(async () => {
-        if (storeRef.current !== selected) return;
-        if (noteRef.current === submitted) {
-          noteRef.current = "";
-          setNote("");
-          await selected.db.metadata.delete("draft:" + target);
-        }
+        setSeasonId("");
+        setConcernId("");
+        setLinkConcern(false);
+        setClosedSeason(false);
         setMessage("saved");
         setExported(false);
         setLeaveConfirmed(false);
@@ -461,7 +492,9 @@ export default function AccountWorkspace() {
     }
   }
   const visibleObservations = observations
-    .filter((item) => item.fieldId === fieldId)
+    .filter(
+      (item) => item.fieldId === fieldId && (item.seasonId ?? "") === seasonId,
+    )
     .sort((a, b) => b.observedAt.localeCompare(a.observedAt));
   const stateLabel = (state: SyncState) =>
     state === "synced"
@@ -694,6 +727,21 @@ export default function AccountWorkspace() {
           </p>
         )}
         {store && (
+          <nav
+            className="workspace-nav"
+            aria-label={locale === "hi" ? "खेत के काम" : "Field workflow"}
+          >
+            <a href="#today-title">{locale === "hi" ? "आज" : "Today"}</a>
+            <a href="#journal-title">
+              {locale === "hi" ? "दौरा जोड़ें" : "Add observation"}
+            </a>
+            <a href="#daily-concerns">
+              {locale === "hi" ? "समस्याएँ" : "Concerns"}
+            </a>
+            <a href="#fields-title">{t.fields}</a>
+          </nav>
+        )}
+        {store && (
           <section className="sync-banner" aria-live="polite">
             <strong>
               {syncing
@@ -721,7 +769,14 @@ export default function AccountWorkspace() {
               </button>
             </div>
             {attentionCount > 0 && <p>{t.blockedHelp}</p>}
-            <p>{t.storageNotice}</p>
+            <details className="storage-help">
+              <summary>
+                {locale === "hi"
+                  ? "इस फ़ोन के रिकॉर्ड के बारे में"
+                  : "About records on this phone"}
+              </summary>
+              <p>{t.storageNotice}</p>
+            </details>
           </section>
         )}
         {guard && (
@@ -769,6 +824,20 @@ export default function AccountWorkspace() {
             {(!principal || importPending) && accessPanel}
             {principal && (
               <div className="records-layout">
+                {store && fields.length > 0 && (
+                  <TodayWorkflow
+                    key={"today:" + store.ownerId + fieldId + seasonId}
+                    store={store}
+                    fieldId={fieldId}
+                    seasonId={seasonId || undefined}
+                    locale={locale}
+                    onSaved={() => {
+                      setMessage("saved");
+                      void syncNow();
+                    }}
+                    onDirty={setTaskDirty}
+                  />
+                )}
                 <section className="panel" aria-labelledby="fields-title">
                   <h2 id="fields-title">{t.fields}</h2>
                   <p className="section-note">{t.notice}</p>
@@ -788,7 +857,13 @@ export default function AccountWorkspace() {
                       />
                       <button
                         className="primary-button"
-                        disabled={busy || !fieldName.trim()}
+                        disabled={
+                          busy ||
+                          !fieldName.trim() ||
+                          !!note.trim() ||
+                          editing ||
+                          workflowDirty
+                        }
                       >
                         <Plus size={19} aria-hidden="true" />
                         {t.add}
@@ -803,13 +878,25 @@ export default function AccountWorkspace() {
                         value={fieldId}
                         onChange={(event) => {
                           setFieldId(event.target.value);
+                          setSeasonId("");
+                          setClosedSeason(false);
+                          setConcernId("");
+                          setLinkConcern(false);
+                          setNote("");
                           setMessage("");
                         }}
-                        disabled={busy || !!note.trim() || editing}
+                        disabled={
+                          busy || !!note.trim() || editing || workflowDirty
+                        }
                       >
                         {fields.map((field) => (
                           <option key={field.id} value={field.id}>
                             {field.name}
+                            {field.archived
+                              ? locale === "hi"
+                                ? " · संग्रहित"
+                                : " · Archived"
+                              : ""}
                           </option>
                         ))}
                       </select>
@@ -871,32 +958,79 @@ export default function AccountWorkspace() {
                     </>
                   )}
                 </section>
-                <section className="panel" aria-labelledby="journal-title">
+                {store && fieldId && (
+                  <SeasonWorkflow
+                    key={"season:" + store.ownerId + fieldId}
+                    store={store}
+                    fieldId={fieldId}
+                    locale={locale}
+                    onSaved={() => {
+                      setMessage("saved");
+                      void syncNow();
+                    }}
+                    onDirty={setSeasonDirty}
+                    onSeasonChange={setSeasonId}
+                    hasUnsavedWork={
+                      !!note.trim() ||
+                      photoDirty ||
+                      concernDirty ||
+                      taskDirty ||
+                      visitDirty ||
+                      editing
+                    }
+                  />
+                )}
+                <section
+                  className="panel journal-panel"
+                  aria-labelledby="journal-title"
+                >
                   <h2 id="journal-title">{t.journal}</h2>
                   {fieldId ? (
                     <>
                       <p className="section-note">
                         {fields.find((field) => field.id === fieldId)?.name}
                       </p>
-                      <form className="account-form" onSubmit={saveNote}>
-                        <label htmlFor="record-note">{t.note}</label>
-                        <textarea
-                          aria-describedby="draft-notice"
-                          id="record-note"
-                          value={note}
-                          maxLength={2000}
-                          onChange={(event) => writeNote(event.target.value)}
-                          required
-                          rows={3}
+                      {concernId && !closedSeason && (
+                        <label className="pending-confirmation">
+                          <input
+                            type="checkbox"
+                            checked={linkConcern}
+                            onChange={(e) => setLinkConcern(e.target.checked)}
+                          />
+                          {locale === "hi"
+                            ? "इस दौरे को चुनी गई समस्या से जोड़ें"
+                            : "Link this visit to the selected concern"}
+                        </label>
+                      )}
+                      {store &&
+                      !closedSeason &&
+                      !fields.find((field) => field.id === fieldId)
+                        ?.archived ? (
+                        <ObservationInput
+                          key={store.ownerId + fieldId + seasonId}
+                          ownerId={store.ownerId}
+                          fieldId={fieldId}
+                          seasonId={seasonId || undefined}
+                          concernId={
+                            linkConcern ? concernId || undefined : undefined
+                          }
+                          locale={locale}
+                          note={note}
+                          onNoteChange={writeNote}
+                          onDirty={setPhotoDirty}
+                          onSaved={() => {
+                            setMessage("saved");
+                            setExported(false);
+                            void syncNow();
+                          }}
                         />
-                        <p id="draft-notice">{t.draftNotice}</p>
-                        <button
-                          className="primary-button"
-                          disabled={busy || !note.trim()}
-                        >
-                          {busy ? t.working : t.save}
-                        </button>
-                      </form>
+                      ) : (
+                        <p className="notice-banner">
+                          {locale === "hi"
+                            ? "यह इतिहास केवल पढ़ने के लिए है। नया दौरा दर्ज करने के लिए चालू खेत और मौसम चुनें।"
+                            : "This history is read only. Choose an active field and season to record a new visit."}
+                        </p>
+                      )}
                       {visibleObservations.length === 0 ? (
                         <p className="empty-records">{t.noVisits}</p>
                       ) : (
@@ -910,10 +1044,40 @@ export default function AccountWorkspace() {
                                   locale === "hi" ? "hi-IN" : "en-IN",
                                 )}
                               </time>
-                              <p>{observation.note}</p>
+                              {observation.note && (
+                                <p>
+                                  {displayObservationNote(
+                                    observation.note,
+                                    locale,
+                                  )}
+                                </p>
+                              )}
+                              {store && (
+                                <ObservationPhoto
+                                  store={store}
+                                  observationId={observation.id}
+                                  locale={locale}
+                                  onRetry={() => void syncNow()}
+                                />
+                              )}
                               <span className="sync-state">
                                 {stateLabel(observation.syncState)}
                               </span>
+                              {store &&
+                                !closedSeason &&
+                                !fields.find((field) => field.id === fieldId)
+                                  ?.archived && (
+                                  <VisitConcern
+                                    store={store}
+                                    observationId={observation.id}
+                                    locale={locale}
+                                    onDirty={trackVisitDirty}
+                                    onSaved={() => {
+                                      setMessage("saved");
+                                      void syncNow();
+                                    }}
+                                  />
+                                )}
                             </li>
                           ))}
                         </ol>
@@ -923,6 +1087,23 @@ export default function AccountWorkspace() {
                     <p className="empty-records">{t.empty}</p>
                   )}
                 </section>
+                {store && fieldId && (
+                  <div id="daily-concerns">
+                    <ConcernWorkflow
+                      key={store.ownerId + fieldId + seasonId}
+                      store={store}
+                      fieldId={fieldId}
+                      seasonId={seasonId || undefined}
+                      locale={locale}
+                      onSaved={() => {
+                        setMessage("saved");
+                        void syncNow();
+                      }}
+                      onDirty={setConcernDirty}
+                      onConcernChange={setConcernId}
+                    />
+                  </div>
+                )}
               </div>
             )}
             {principal && !importPending && accessPanel}
@@ -934,7 +1115,8 @@ export default function AccountWorkspace() {
             pendingCount +
             (note.trim() ? 1 : 0) +
             (fieldName.trim() ? 1 : 0) +
-            (editing ? 1 : 0)
+            (editing ? 1 : 0) +
+            (workflowDirty ? 1 : 0)
           }
         />
         <footer className="preview-footer">

@@ -1122,26 +1122,333 @@ textarea {
   margin-top: 12px;
 }
 
-.sync-banner { background:#eaf2df; border-radius:20px; padding:20px; margin-bottom:24px; }
-.sync-banner > p { color:#3e5435; margin-top:12px; font-size:15px; }
-.sync-banner .writing-actions { justify-content:flex-start; }
-.sync-state { display:inline-flex; margin-top:12px; padding:5px 10px; border-radius:12px; background:#e4eddb; color:#344b2d; font-size:14px; font-weight:700; }
-.field-edit-button { margin-top:18px; }
-.sync-conflicts { margin-bottom:24px; }
-.sync-conflicts > p { margin-top:10px; color:var(--muted); }
-.conflict-item { margin-top:24px; padding-top:20px; border-top:1px solid var(--line); overflow-wrap:anywhere; }
-.conflict-item h3 { font-size:19px; }
-.conflict-item > p { margin-top:12px; }
-.conflict-values { margin-top:18px; }
-.conflict-values h4 { font-size:16px; margin:0 0 10px; }
-.conflict-values dl { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:0; }
-.conflict-values dl > div { padding:16px; border-radius:14px; background:#f2f5ef; }
-.conflict-values dt { color:var(--muted); font-size:14px; }
-.conflict-values dd { margin:8px 0 0; white-space:pre-wrap; }
-.pending-confirmation { display:flex; align-items:center; gap:12px; min-height:48px; margin-top:14px; }
-.pending-confirmation input { width:24px; height:24px; accent-color:var(--forest); flex:none; }
-.notice-banner > button { margin:14px 8px 0 0; }
-.offline-install { padding:20px 0; color:var(--muted); font-size:14px; }
-.offline-install button { margin-top:14px; }
-.update-notice { margin-top:18px; padding:20px; border-radius:18px; background:#eaf2df; color:#344b2d; }
-@media(max-width:760px){.conflict-values dl{grid-template-columns:1fr}.sync-banner .writing-actions > button{flex:1}.sync-conflicts .writing-actions > button{width:100%}}
+.sync-banner {
+  background: #eaf2df;
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+.sync-banner > p {
+  color: #3e5435;
+  margin-top: 12px;
+  font-size: 15px;
+}
+.sync-banner .writing-actions {
+  justify-content: flex-start;
+}
+.sync-state {
+  display: inline-flex;
+  margin-top: 12px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: #e4eddb;
+  color: #344b2d;
+  font-size: 14px;
+  font-weight: 700;
+}
+.field-edit-button {
+  margin-top: 18px;
+}
+.sync-conflicts {
+  margin-bottom: 24px;
+}
+.sync-conflicts > p {
+  margin-top: 10px;
+  color: var(--muted);
+}
+.conflict-item {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.conflict-item h3 {
+  font-size: 19px;
+}
+.conflict-item > p {
+  margin-top: 12px;
+}
+.conflict-values {
+  margin-top: 18px;
+}
+.conflict-values h4 {
+  font-size: 16px;
+  margin: 0 0 10px;
+}
+.conflict-values dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 0;
+}
+.conflict-values dl > div {
+  padding: 16px;
+  border-radius: 14px;
+  background: #f2f5ef;
+}
+.conflict-values dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.conflict-values dd {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+}
+.pending-confirmation {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin-top: 14px;
+}
+.pending-confirmation input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--forest);
+  flex: none;
+}
+.notice-banner > button {
+  margin: 14px 8px 0 0;
+}
+.offline-install {
+  padding: 20px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.offline-install button {
+  margin-top: 14px;
+}
+.update-notice {
+  margin-top: 18px;
+  padding: 20px;
+  border-radius: 18px;
+  background: #eaf2df;
+  color: #344b2d;
+}
+@media (max-width: 760px) {
+  .conflict-values dl {
+    grid-template-columns: 1fr;
+  }
+  .sync-banner .writing-actions > button {
+    flex: 1;
+  }
+  .sync-conflicts .writing-actions > button {
+    width: 100%;
+  }
+}
+
+/* The daily workspace uses the existing Osler tokens and native controls. */
+.workspace-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+.workspace-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--surface, #fff);
+  border: 1px solid #dce4dc;
+  color: #243b30;
+  font-weight: 800;
+  text-decoration: none;
+}
+.workspace-nav a:hover {
+  background: #eaf2e5;
+}
+.sync-details {
+  margin: 0 0 24px;
+  border: 1px solid #dce4dc;
+  border-radius: 18px;
+  background: #fff;
+}
+.sync-details > summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 20px;
+  font-weight: 800;
+  min-height: 52px;
+  cursor: pointer;
+}
+.sync-details .sync-banner {
+  border: 0;
+  margin: 0;
+}
+.records-layout {
+  align-items: start;
+}
+.records-layout > .today-workflow,
+.records-layout > .journal-panel,
+.records-layout > #daily-concerns {
+  grid-column: 1 / -1;
+}
+.records-layout .panel {
+  min-width: 0;
+}
+.daily-list,
+.concern-timeline {
+  padding: 0;
+  margin: 16px 0;
+  list-style: none;
+}
+.daily-task,
+.concern-timeline > li {
+  padding: 20px 0;
+  border-bottom: 1px solid #dce4dc;
+}
+.daily-task:first-child {
+  padding-top: 0;
+}
+.daily-task h3,
+.daily-task p {
+  margin: 0 0 8px;
+}
+.daily-task .writing-actions {
+  margin-top: 12px;
+}
+.records-layout details {
+  margin-top: 20px;
+}
+.records-layout summary {
+  min-height: 48px;
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 800;
+  line-height: 1.5;
+}
+.records-layout summary::marker {
+  color: #283f33;
+}
+.account-form fieldset {
+  border: 1px solid #dce4dc;
+  border-radius: 14px;
+  min-width: 0;
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.account-form legend {
+  font-weight: 800;
+  padding: 0 6px;
+}
+.account-form label {
+  display: grid;
+  gap: 8px;
+}
+.account-form input[type="file"] {
+  max-width: 100%;
+  padding: 8px;
+  white-space: normal;
+}
+.account-form input[type="file"]::file-selector-button {
+  min-height: 36px;
+  border: 0;
+  border-radius: 8px;
+  margin-right: 8px;
+  padding: 6px 10px;
+  background: #eaf2e5;
+  color: #243b30;
+  font: inherit;
+  cursor: pointer;
+}
+.account-form img,
+.observation-photo img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  border-radius: 14px;
+}
+.account-form .checkup-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.checkup-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid #b8c6b8;
+  border-radius: 12px;
+}
+.account-form input[type="radio"],
+.account-form input[type="checkbox"] {
+  width: 24px;
+  min-height: 24px;
+  height: 24px;
+  accent-color: #283f33;
+}
+.text-button {
+  border: 0;
+  background: transparent;
+  color: #415548;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  min-height: 48px;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.concern-timeline time {
+  display: block;
+  font-size: 0.875rem;
+  color: #415548;
+  margin: 6px 0;
+}
+.concern-timeline p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}
+@media (min-width: 900px) {
+  .daily-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 24px;
+  }
+  .daily-task {
+    border: 1px solid #dce4dc;
+    border-radius: 16px;
+    padding: 20px;
+  }
+  .daily-task:first-child {
+    padding-top: 20px;
+  }
+  .journal-panel .account-form {
+    max-width: 760px;
+  }
+}
+@media (max-width: 600px) {
+  .workspace-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspace-nav a {
+    padding: 10px 8px;
+  }
+  .checkup-options label {
+    flex: 1;
+    justify-content: center;
+  }
+  .daily-task .writing-actions > * {
+    flex: 1 1 120px;
+  }
+}
+.storage-help {
+  margin-top: 12px;
+}
+.storage-help summary {
+  min-height: 48px;
+  padding: 12px 0;
+  cursor: pointer;
+}

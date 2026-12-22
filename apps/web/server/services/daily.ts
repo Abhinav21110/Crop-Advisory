@@ -65,6 +65,10 @@ export async function dailyEvents(
       yieldKg: record.yieldKg,
     });
   if (entity !== "task") return;
+  if (record.deletedAt) {
+    await append("task_cancelled", { title: record.title });
+    return;
+  }
   if (!previous)
     await append("task_scheduled", {
       title: record.title,

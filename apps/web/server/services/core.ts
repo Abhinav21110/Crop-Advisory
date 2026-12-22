@@ -268,6 +268,14 @@ export async function deleteRecord(
       data: { deletedAt, version: { increment: 1 } },
     });
     if (!result.count) throw new VersionConflict();
+    if (table === "task")
+      await dailyEvents(
+        tx,
+        table,
+        ownerId,
+        { ...current, deletedAt, version: expectedVersion + 1 },
+        current,
+      );
     return { id, deletedAt, version: expectedVersion + 1 };
   };
   return transaction ? mutate(transaction) : prisma.$transaction(mutate);

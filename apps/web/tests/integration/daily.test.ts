@@ -5,6 +5,7 @@ import {
   createRecord,
   updateRecord,
   getRecord,
+  deleteRecord,
 } from "../../server/services/core";
 import { pushOperations } from "../../server/sync/service";
 const owners = [randomUUID(), randomUUID()];
@@ -45,6 +46,16 @@ it("archives without deleting history and restores for new visits", async () => 
   await expect(
     createRecord("observation", owner, { fieldId: field.id, note: "Restored" }),
   ).resolves.toBeDefined();
+  const task = await createRecord("task", owner, {
+    fieldId: field.id,
+    title: "Cancel visit",
+  });
+  await deleteRecord("task", owner, task.id, 1);
+  expect(
+    await prisma.timelineEntry.count({
+      where: { ownerId: owner, fieldId: field.id, kind: "task_cancelled" },
+    }),
+  ).toBe(1);
 });
 it("records concern transitions, treatment and checkups in one timeline, with idempotent recurrence", async () => {
   const field = await createRecord("field", owner, { name: "Workflow" });

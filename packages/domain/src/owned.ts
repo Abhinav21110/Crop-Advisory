@@ -97,7 +97,6 @@ export const patchSchemas = {
         id: true,
         fieldId: true,
         seasonId: true,
-        concernId: true,
         mediaId: true,
         photoPending: true,
       })
