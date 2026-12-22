@@ -34,7 +34,7 @@ test("English navigation, field context and accessibility", async ({
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/preview");
   await page.evaluate(() => document.fonts.ready);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Your day in the fields",
@@ -70,7 +70,7 @@ test("English navigation, field context and accessibility", async ({
 test("complete Hindi preview and accessible language switching", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/preview");
   await page.getByRole("button", { name: "Switch language to Hindi" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "hi");
   await page.evaluate(() => document.fonts.ready);
@@ -102,7 +102,7 @@ test("complete Hindi preview and accessible language switching", async ({
 test("observation action precedes workflow controls in keyboard order", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/preview");
   const action = page.getByRole("button", {
     name: "Add observation",
     exact: true,
@@ -125,7 +125,7 @@ test("writing preview is honest, clears and restores focus without sending recor
     )
       writes.push(request.url());
   });
-  await page.goto("/");
+  await page.goto("/preview");
   await page
     .getByRole("button", { name: "Add observation", exact: true })
     .click();
@@ -158,7 +158,7 @@ test("writing preview is honest, clears and restores focus without sending recor
 });
 
 test("keyboard skip link, 48px targets and local fonts", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/preview");
   await page.evaluate(() => document.fonts.ready);
   await page.keyboard.press("Tab");
   await expect(

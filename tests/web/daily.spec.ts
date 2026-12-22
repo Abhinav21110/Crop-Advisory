@@ -163,6 +163,37 @@ test("daily workflow: offline visit, concern, check-up, resolution and closed hi
     ),
   ).toBe(true);
 });
+
+test("home guest can set a season, track a concern and schedule a follow-up", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Continue as guest", exact: true })
+    .click();
+  await page.getByLabel("Field name", { exact: true }).fill("Home workflow plot");
+  await page.getByRole("button", { name: "Add field", exact: true }).click();
+  await page.getByLabel("Crop", { exact: true }).fill("Wheat");
+  await page.getByLabel("Sowing date", { exact: true }).fill("2026-11-01");
+  await page.getByRole("button", { name: "Start season", exact: true }).click();
+  await expect(page.locator(".season-workflow")).toContainText("Wheat");
+  await expect(page.locator(".season-workflow")).toContainText("2026-11-01");
+
+  await page.locator(".daily-create summary").click();
+  await page.getByLabel("Concern from this visit", { exact: true }).fill("Yellow lower leaves");
+  await page.getByRole("button", { name: "Save and link concern", exact: true }).click();
+  await expect(page.locator(".concern-timeline")).toContainText("Yellow lower leaves");
+
+  await page.locator(".daily-create summary").click();
+  await page.getByLabel("Follow-up title", { exact: true }).fill("Inspect yellow leaves");
+  await page.getByLabel("Follow-up date", { exact: true }).fill("2026-12-29");
+  await page.getByRole("button", { name: "Save follow-up", exact: true }).click();
+  await expect(page.locator(".daily-task")).toContainText("Inspect yellow leaves");
+  await page.reload();
+  await expect(page.locator(".season-workflow")).toContainText("2026-11-01");
+  await expect(page.locator(".concern-timeline")).toContainText("Yellow lower leaves");
+  await expect(page.locator(".daily-task")).toContainText("Inspect yellow leaves");
+});
 test("photo-only offline save retains pixels after reload and retries an interrupted upload", async ({
   page,
   context,

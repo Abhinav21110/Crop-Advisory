@@ -48,7 +48,13 @@ test("guest field and observation persist after reload, with usable Hindi and of
   page,
   context,
 }) => {
-  await page.goto("/account");
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Continue as guest", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Your day in the fields" }),
+  ).toHaveCount(0);
   await page
     .getByRole("button", { name: "Continue as guest", exact: true })
     .click();
