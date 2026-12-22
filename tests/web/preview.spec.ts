@@ -61,8 +61,9 @@ test("English navigation, field context and accessibility", async ({
   ).toBeVisible();
   await accessible(page);
   await page.getByRole("link", { name: "CropCare home", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Your day in the fields",
+    "Your crop-care plan",
   );
   expect(errors).toEqual([]);
 });
