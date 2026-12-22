@@ -19,8 +19,9 @@ const field = z
     areaHectares: z.number().positive().max(9_999_999).finite().optional(),
     timezone: timezone.optional(),
     locationLabel: z.string().trim().max(160).optional(),
-    latitude: z.number().min(-90).max(90).optional(),
-    longitude: z.number().min(-180).max(180).optional(),
+    latitude: z.number().min(-90).max(90).nullable().optional(),
+    longitude: z.number().min(-180).max(180).nullable().optional(),
+    archived: z.boolean().optional(),
   })
   .strict();
 const season = z
@@ -30,6 +31,9 @@ const season = z
     crop: z.string().trim().min(1).max(100),
     sowingDate: z.iso.date().optional(),
     status: z.enum(["active", "closed"]).optional(),
+    stageOverride: z.string().trim().min(1).max(100).nullable().optional(),
+    reflection: z.string().trim().max(2000).optional(),
+    yieldKg: z.number().min(0).finite().optional(),
   })
   .strict();
 const observation = z
@@ -37,9 +41,11 @@ const observation = z
     id: id.optional(),
     fieldId: id,
     seasonId: id.optional(),
+    concernId: id.optional(),
     observedAt: z.iso.datetime({ offset: true }).optional(),
     note: z.string().trim().min(1).max(2000).optional(),
     mediaId: id.optional(),
+    photoPending: z.boolean().optional(),
   })
   .strict();
 const concern = z
@@ -48,6 +54,7 @@ const concern = z
     fieldId: id,
     seasonId: id.optional(),
     title: z.string().trim().min(1).max(160),
+    treatmentNote: z.string().trim().max(2000).optional(),
     status: z.enum(["open", "monitoring", "treated", "resolved"]).optional(),
   })
   .strict();
@@ -61,13 +68,16 @@ const task = z
     dueDate: z.iso.date().optional(),
     timezone: timezone.optional(),
     completedAt: z.iso.datetime({ offset: true }).nullable().optional(),
+    recurrenceDays: z.number().int().min(1).max(365).nullable().optional(),
+    checkup: z.enum(["better", "same", "worse"]).nullable().optional(),
+    completionNote: z.string().trim().max(2000).optional(),
   })
   .strict();
 export const createSchemas = {
   field,
   season,
   observation: observation.refine(
-    (value) => !!(value.note || value.mediaId),
+    (value) => !!(value.note || value.mediaId || value.photoPending),
     "Observation needs a note or photo",
   ),
   concern,
@@ -83,7 +93,14 @@ export const patchSchemas = {
   season: nonempty(season.omit({ id: true, fieldId: true }).partial().shape),
   observation: nonempty(
     observation
-      .omit({ id: true, fieldId: true, seasonId: true, mediaId: true })
+      .omit({
+        id: true,
+        fieldId: true,
+        seasonId: true,
+        concernId: true,
+        mediaId: true,
+        photoPending: true,
+      })
       .partial().shape,
   ),
   concern: nonempty(

@@ -145,6 +145,7 @@ model Field {
   crop          String?         @db.VarChar(100)
   areaHectares  Decimal?        @map("area_hectares") @db.Decimal(10, 3)
   timezone      String          @default("Asia/Kolkata")
+  archived      Boolean         @default(false)
   locationLabel String?         @map("location_label")
   latitude      Decimal?        @db.Decimal(9, 6)
   longitude     Decimal?        @db.Decimal(9, 6)
@@ -171,6 +172,9 @@ model Season {
   crop         String        @db.VarChar(100)
   sowingDate   DateTime?     @map("sowing_date") @db.Date
   status       String        @default("active") @db.VarChar(16)
+  stageOverride String?       @map("stage_override") @db.VarChar(100)
+  reflection   String?        @db.VarChar(2000)
+  yieldKg      Decimal?       @map("yield_kg") @db.Decimal(14, 3)
   closedAt     DateTime?     @map("closed_at")
   version      Int           @default(1)
   createdAt    DateTime      @default(now()) @map("created_at")
@@ -188,6 +192,8 @@ model Season {
 }
 
 model Observation {
+  concernId  String?      @map("concern_id") @db.Uuid
+  photoPending Boolean    @default(false) @map("photo_pending")
   id         String       @id @default(uuid()) @db.Uuid
   ownerId    String       @map("owner_id") @db.Uuid
   fieldId    String       @map("field_id") @db.Uuid
@@ -209,6 +215,7 @@ model Observation {
 }
 
 model Concern {
+  treatmentNote String? @map("treatment_note") @db.VarChar(2000)
   id        String          @id @default(uuid()) @db.Uuid
   ownerId   String          @map("owner_id") @db.Uuid
   fieldId   String          @map("field_id") @db.Uuid
@@ -231,6 +238,10 @@ model Concern {
 }
 
 model Task {
+  recurrenceDays Int? @map("recurrence_days")
+  predecessorId String? @unique @map("predecessor_id") @db.Uuid
+  checkup String? @db.VarChar(8)
+  completionNote String? @map("completion_note") @db.VarChar(2000)
   id          String    @id @default(uuid()) @db.Uuid
   ownerId     String    @map("owner_id") @db.Uuid
   fieldId     String    @map("field_id") @db.Uuid

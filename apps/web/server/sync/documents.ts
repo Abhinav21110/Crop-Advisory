@@ -30,7 +30,7 @@ export function document(input: Record<string, unknown>): Document {
       output[key] = value;
       continue;
     }
-    if (["areaHectares", "latitude", "longitude"].includes(key))
+    if (["areaHectares", "latitude", "longitude", "yieldKg"].includes(key))
       output[key] = Number(value);
     else if (["sowingDate", "dueDate"].includes(key))
       output[key] = String(

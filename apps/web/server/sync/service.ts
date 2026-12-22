@@ -174,6 +174,9 @@ export async function pushOperations(
           error instanceof Error ? error.message : "invalid_operation";
         const known = [
           "closed_season",
+          "archived_field",
+          "invalid_completion",
+          "completed_task",
           "unfinished_work",
           "season_has_records",
           "invalid_reference",

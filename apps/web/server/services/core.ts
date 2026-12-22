@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { dailyEvents } from "./daily";
 import {
   createSchemas,
   patchSchemas,
@@ -77,6 +78,7 @@ async function links(
     where: { id: String(data.fieldId), ownerId, deletedAt: null },
   });
   if (!field) throw new InvalidReference();
+  if (field.archived) throw new Error("archived_field");
   if (data.seasonId) {
     const season = await tx.season.findFirst({
       where: {
@@ -146,6 +148,10 @@ export async function createRecord(
   transaction?: Transaction,
 ) {
   const parsed = createSchemas[table].parse(input) as Data;
+  if (table === "season" && parsed.status === "closed")
+    throw new ClosedSeason();
+  if (table === "task" && parsed.completedAt)
+    throw new Error("invalid_completion");
   const mutate = async (tx: Transaction) => {
     await lockOwner(tx, ownerId);
     await links(tx, table, ownerId, parsed);
@@ -170,6 +176,7 @@ export async function createRecord(
         where: { id: media.id },
         data: { observationId: record.id, version: { increment: 1 } },
       });
+    await dailyEvents(tx, table, ownerId, record);
     return record;
   };
   return transaction ? mutate(transaction) : prisma.$transaction(mutate);
@@ -205,6 +212,14 @@ export async function updateRecord(
       });
       if (unfinished || concerns) throw new Error("unfinished_work");
     }
+    if (table === "task" && current.completedAt)
+      throw new Error("completed_task");
+    if (
+      table === "task" &&
+      (parsed.checkup || parsed.completionNote) &&
+      !parsed.completedAt
+    )
+      throw new Error("invalid_completion");
     const safe = dates(table, parsed);
     // Editing only the note must preserve the original visit time.
     if (table === "observation" && !parsed.observedAt) delete safe.observedAt;
@@ -213,7 +228,9 @@ export async function updateRecord(
       data: { ...safe, version: { increment: 1 } },
     });
     if (!result.count) throw new VersionConflict();
-    return owned(tx, table, ownerId, id);
+    const record = await owned(tx, table, ownerId, id);
+    await dailyEvents(tx, table, ownerId, record, current);
+    return record;
   };
   return transaction ? mutate(transaction) : prisma.$transaction(mutate);
 }
