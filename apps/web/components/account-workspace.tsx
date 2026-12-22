@@ -581,6 +581,34 @@ export default function AccountWorkspace() {
         </>
       ) : (
         <>
+          {!principal && (
+            <div className="guest-onboarding">
+              <h2>{locale === "hi" ? "अपने खेत की योजना शुरू करें" : "Start your field plan"}</h2>
+              <p className="section-note">{locale === "hi" ? "बिना साइन-इन के खेत, फसल और रोज़ की जानकारी दर्ज करें। रिकॉर्ड इसी ब्राउज़र में रहते हैं।" : "Add your field, crop and daily notes without signing in. Your records stay in this browser."}</p>
+              <button
+                className="primary-button guest-start"
+                disabled={busy || !online}
+                onClick={() => void perform(async () => {
+                  await api("/api/auth/guest", {});
+                  localStorage.removeItem("cropcare.locked");
+                  await refresh();
+                })}
+              >
+                {busy ? t.working : (locale === "hi" ? "बिना साइन-इन शुरू करें" : "Continue as guest")}
+              </button>
+              {!online && <p className="section-note">{locale === "hi" ? "पहली बार शुरू करने के लिए इंटरनेट कनेक्शन चाहिए।" : "Connect to the internet once to start. Your saved records work offline."}</p>}
+              <details className="optional-signin">
+                <summary>{locale === "hi" ? "ईमेल से साइन-इन करें (वैकल्पिक)" : "Sign in with email (optional)"}</summary>
+                <form className="account-form" onSubmit={sent ? verifyCode : requestCode}>
+                  <label htmlFor="email">{t.email}</label>
+                  <input id="email" type="email" autoComplete="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} required disabled={busy || sent} />
+                  {sent && <><p role="status">{t.sent}</p><label htmlFor="code">{t.code}</label><input id="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} value={code} onChange={(event) => setCode(event.target.value)} required /></>}
+                  <button className="secondary-button" disabled={busy || !online}>{busy ? t.working : sent ? t.verify : t.send}</button>
+                </form>
+                <p className="section-note">{t.mail} {sent && t.codeHelp}</p>
+              </details>
+            </div>
+          )}
           {principal?.kind === "guest" && (
             <p className="section-note">{t.guestNotice}</p>
           )}
@@ -592,9 +620,7 @@ export default function AccountWorkspace() {
               {t.keepRecords}
             </button>
           )}
-          {(!principal ||
-            (principal.kind === "user" && !verified) ||
-            showSignIn) && (
+          {((principal?.kind === "user" && !verified) || showSignIn) && (
             <>
               <form
                 className="account-form"
@@ -652,21 +678,6 @@ export default function AccountWorkspace() {
                 {t.mail} {sent && t.codeHelp}
               </p>
             </>
-          )}
-          {!principal && (
-            <button
-              className="secondary-button guest-start"
-              disabled={busy || !online}
-              onClick={() =>
-                void perform(async () => {
-                  await api("/api/auth/guest", {});
-                  localStorage.removeItem("cropcare.locked");
-                  await refresh();
-                })
-              }
-            >
-              {t.guest}
-            </button>
           )}
         </>
       )}
@@ -1153,6 +1164,7 @@ export default function AccountWorkspace() {
         />
         <footer className="preview-footer">
           <p>{t.previewNote}</p>
+          <Link href="/preview">{locale === "hi" ? "नमूना देखें" : "Explore sample"}</Link>
         </footer>
       </main>
     </div>

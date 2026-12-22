@@ -1,3 +1,3 @@
-import CropCarePreview from "../components/cropcare-preview";
+import AccountWorkspace from "../components/account-workspace";
 
-export default function Page() { return <CropCarePreview />; }
+export default function Page() { return <AccountWorkspace />; }
