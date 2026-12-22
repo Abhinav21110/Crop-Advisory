@@ -18,13 +18,13 @@ try {
       "crop_advisory",
       "-tA",
       "-c",
-      "SELECT 1 FROM information_schema.tables WHERE table_name = 'scaffold_checks' AND table_schema = 'public'",
+      "SELECT count(*) FROM information_schema.tables WHERE table_name IN ('scaffold_checks','User','fields','media_assets') AND table_schema = 'public'",
     ],
     { encoding: "utf8", timeout: 15000 },
   );
-  if (output.trim() !== "1")
+  if (output.trim() !== "4")
     throw new Error(
-      "Postgres is reachable but the foundation migration is missing.",
+      "Postgres is reachable but the owned-data migration is missing.",
     );
   console.log("Postgres: query and migrated schema OK");
   const storage = await fetch("http://127.0.0.1:59000/health", {

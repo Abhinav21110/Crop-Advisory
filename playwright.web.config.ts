@@ -29,9 +29,7 @@ export default defineConfig({
     { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
-    command: process.env.CI
-      ? "npm run start --workspace @crop-advisory/web -- --hostname 127.0.0.1 --port 3000"
-      : "npm run dev:web",
+    command: process.env.CI ? "npm run start:web" : "npm run dev:web",
     url: "http://127.0.0.1:3000/api/health",
     reuseExistingServer: !process.env.CI,
     env: { NEXT_TELEMETRY_DISABLED: "1" },

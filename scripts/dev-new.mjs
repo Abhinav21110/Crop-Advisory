@@ -1,19 +1,12 @@
-import { randomBytes } from "node:crypto";
-import { appendFileSync, readFileSync } from "node:fs";
+import { prepareLocalEnv } from "./prepare-env.mjs";
 import { spawn } from "node:child_process";
-import { copyFileSync, existsSync } from "node:fs";
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 process.chdir(root);
-if (!existsSync(".env")) copyFileSync(".env.example", ".env");
-if (!/^AUTH_SECRET=.+$/m.test(readFileSync(".env", "utf8")))
-  appendFileSync(
-    ".env",
-    `\nAUTH_SECRET=${randomBytes(48).toString("base64url")}\n`,
-  );
+prepareLocalEnv(root);
 process.loadEnvFile(".env");
 const database = new URL(process.env.DATABASE_URL ?? "");
 if (

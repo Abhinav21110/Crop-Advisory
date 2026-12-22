@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomInt } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomInt } from "node:crypto";
 
 export const hashSecret = (value: string) =>
   createHash("sha256").update(value).digest("hex");
@@ -6,7 +6,7 @@ export function otpHash(email: string, code: string) {
   const secret = process.env.AUTH_OTP_SECRET ?? process.env.AUTH_SECRET;
   if (!secret)
     throw new Error("AUTH_OTP_SECRET or AUTH_SECRET must be configured");
-  return hashSecret(`${secret}:${email}:${code}`);
+  return createHmac("sha256", secret).update(`${email}:${code}`).digest("hex");
 }
 export const newCode = () =>
   randomInt(0, 1_000_000).toString().padStart(6, "0");

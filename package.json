@@ -20,7 +20,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "dev:tailnet": "node scripts/tailnet-local.mjs",
-    "dev:web": "npm run dev --workspace @crop-advisory/web -- --hostname 127.0.0.1 --port 3000",
+    "dev:web": "node scripts/run-web.mjs dev",
     "dev:new": "node scripts/dev-new.mjs",
     "build:web": "npm run build --workspace @crop-advisory/web",
     "check:web": "npm run lint --workspace @crop-advisory/web && npm run typecheck --workspace @crop-advisory/web && npm run test --workspace @crop-advisory/web && npm run build:web",
@@ -34,7 +34,9 @@
     "dev:tailnet:web": "cross-env CROPCARE_WEB_PORT=3000 node scripts/tailnet-local.mjs",
     "db:seed": "node --env-file=.env --import tsx prisma/seed.ts",
     "test:integration": "node --env-file=.env node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts",
-    "import:legacy": "node --env-file=.env --import tsx scripts/import-legacy.ts"
+    "import:legacy": "node --env-file=.env --import tsx scripts/import-legacy.ts",
+    "start:web": "node scripts/run-web.mjs start",
+    "media:cleanup": "node --env-file=.env --import tsx scripts/cleanup-media.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

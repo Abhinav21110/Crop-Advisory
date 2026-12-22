@@ -1,0 +1,14 @@
+{
+  "sourceCommit": "816bf253e0f360be8ea7182e0be1ece11a7b86a8",
+  "capturedAt": "2026-12-22T04:49:28.347Z",
+  "route": "/account",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "fullPage": false,
+  "locale": "hi",
+  "scrollY": 687,
+  "data": "Synthetic labeled sample records, created and reloaded through the real local API",
+  "tool": "Playwright Chromium"
+}

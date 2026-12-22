@@ -1,86 +1,129 @@
 # CropCare
 
-A mobile-first field companion for keeping crop observations, concerns and follow-ups together.
+A mobile-first field companion for keeping crop observations, concerns and follow-ups together. Farmers can keep a field’s history instead of relying on scattered notes and forgotten revisits.
 
-**Local development only — no public deployment.** The repository currently contains two separate applications:
+**Local development only.** The replacement app is being introduced alongside the working legacy guest release; they use separate databases and never dual-write records.
 
-| Application            | Address                                 | What works now                                                                                           |
-| ---------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| New Next.js foundation | [localhost:3000](http://localhost:3000) | Responsive English/Hindi preview, sample field selection, concern timeline and temporary writing preview |
-| Existing guest app     | [localhost:8080](http://localhost:8080) | Persistent field records, seasons, journal, tasks, photos, weather and a small wheat symptom checklist   |
+| Application           | Address                                                 | Available now                                                                           |
+| --------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| New account workspace | [localhost:3000/account](http://localhost:3000/account) | Email-code accounts, guest access, explicit guest import, fields and server-saved notes |
+| New interface preview | [localhost:3000](http://localhost:3000)                 | Labeled sample dashboard, field context and concern timeline in English/Hindi           |
+| Legacy guest app      | [localhost:8080](http://localhost:8080)                 | Field/season journal, tasks, photos, weather and a small wheat symptom checklist        |
 
-The new interface uses **illustrative sample data**. It does not save observations, authenticate users, fetch live weather or synchronize offline. The working guest app and its SQLite records remain intact during migration.
+The new workspace saves to PostgreSQL. Its sample dashboard remains illustrative. Offline saving, synchronization and the complete daily field workflow have **not** been introduced into the new app. Existing SQLite records remain untouched unless an operator explicitly imports a backed-up workspace.
 
-## Run the new foundation
+## Run locally
 
-Use Node.js 26, npm and Docker Engine with Compose:
+Use Node.js 26, npm, Docker Engine with Compose, and Python 3 for the SQLite import tooling:
 
 ```bash
 npm ci
 npm run dev:new
 ```
 
-This creates `.env` from the development-only `.env.example` if missing, starts the local services, generates Prisma Client, applies the foundation migration, checks real service readiness and starts Next.js on [localhost:3000](http://localhost:3000). Existing environment files are preserved. Initial container downloads need internet access.
+The runner preserves existing configuration, creates `.env` from `.env.example` if needed, generates a private random authentication secret, starts infrastructure, generates Prisma Client, applies migrations, checks readiness and starts Next.js on [localhost:3000](http://localhost:3000). Initial image/package downloads need internet access. Secrets and database files are ignored by Git.
 
-The loopback-only services are PostgreSQL on `55432`, S3-compatible RustFS storage on `59000`, and Mailpit SMTP on `51025` (inbox [localhost:58025](http://localhost:58025)). Development credentials are in `.env.example`; these defaults are for local use. The foundation migration only creates an infrastructure check table. Account and farm-data tables are not implemented yet.
+Services bind only to loopback: PostgreSQL `55432`, private S3-compatible RustFS `59000`, Mailpit SMTP `51025`, and the [local mail inbox](http://localhost:58025). The example credentials are development defaults. Mailpit captures email locally; the demo does not send real email or SMS. A phone provider is not configured.
 
-Ctrl+C stops the web process. Stop the infrastructure separately with `npm run infra:down`; named volumes are retained. If port 3000 is occupied, the runner explains how to stop or use the existing preview.
+Ctrl+C stops the web process; `npm run infra:down` stops containers without deleting named volumes. A duplicate start reports an occupied port instead of silently choosing another. `npm run dev:web` starts only the UI/server and reads an existing `.env`; account features still require migrated infrastructure. For production-mode local testing, run `npm run build:web` and then `npm run start:web` after stopping the development server.
 
-To explore the interface without starting infrastructure:
+### Try the new account workflow
 
-```bash
-npm run dev:web
-```
+1. Open **Account and records** from the sample preview’s **More** screen, or visit `/account`.
+2. Choose **Continue as guest**, add a field, write an observation and save it. Reload to confirm the note is still there.
+3. Open **Your account → Sign in to keep your records**. Enter an email address, then read its six-digit code in Mailpit on the host computer.
+4. Sign in and review the guest record count. Choose **Import guest records** explicitly; signing in alone never moves the guest records.
+5. Sign out and request a fresh code in another browser to return to the same account. Codes expire after ten minutes, work once, allow at most five wrong attempts, and have a one-minute resend cooldown. Recipient and global request budgets also apply.
 
-### Check the new stack
+Guest access depends on the browser’s HTTP-only cookie. Clearing browser data can remove that access; import records into an account first. The new form preserves typed text when a request fails but does not promise to retain unsaved text after leaving or reloading. English/Hindi switches translate interface copy; farmer-written names and notes remain exactly as entered.
 
-```bash
-npm run check:domain       # strict shared contracts + Vitest
-npm run check:web          # ESLint, Next type generation, strict TS, Vitest, production build
-npm run infra:check        # migrated Postgres query + storage/mail HTTP readiness
-npx playwright install chromium
-npm run test:e2e:web       # English/Hindi, keyboard, accessibility and four viewport sizes
-```
-
-`infra:check` requires the services and migration started by `dev:new`. The browser suite tests the preview's actual limits: temporary notes clear on reload and never create API writes. The API liveness route is `/api/health`; it does not claim database readiness or live farm features.
-
-Verified locally on 22 December 2026: **20 foundation browser checks, 52 legacy guest browser checks, 24 backend tests and 18 unit tests** passed. Both applications build; the new workspace passes strict TypeScript and ESLint. Legacy lint retains nine existing Fast Refresh warnings. PostgreSQL migration, object-storage readiness, mail readiness, clean dependency installation and runner shutdown were checked too. Viewport/accessibility automation is not a substitute for outdoor phone testing, farmer trials or fluent Hindi review.
-
-### New architecture
+### Architecture
 
 ```mermaid
 flowchart LR
-  Web[Next.js App Router · React · strict TypeScript] --> Messages[English / Hindi resources]
-  Workspace[npm workspaces] --> Web
-  Workspace --> Domain[Shared Zod contracts · tested foundation]
-  Prisma[Prisma schema + migration] --> Postgres[(Local PostgreSQL)]
-  Runner[Local development runner] --> Web
-  Runner --> Prisma
-  Runner --> Storage[Private S3-compatible RustFS]
-  Runner --> Mail[Development mail inbox]
+  UI[Next.js App Router · React · strict TypeScript] --> Auth[Auth.js email-code sessions / guest cookie]
+  UI --> API[Owner-checked route handlers]
+  API --> Contracts[Shared Zod mutation contracts]
+  API --> Services[Transactional domain repositories]
+  Services --> DB[(PostgreSQL · Prisma)]
+  API --> Media[Bounded same-origin media proxy]
+  Media --> S3[Private RustFS · signed S3 transfers]
+  Auth --> Mail[Replaceable OTP delivery · local Mailpit]
+  Import[Read-only SQLite importer + backup] --> Services
 ```
 
-`apps/web` holds the replacement app and accessible UI; `packages/domain` holds browser-safe record contracts; `prisma` holds database configuration and versioned migrations. The existing `src` and `backend` application remains separate. Local-first synchronization, server-backed accounts and application media services are future work, not hidden behind sample results.
+`apps/web` contains the UI, authentication, handlers and services. `packages/domain` contains browser-safe Zod contracts. `prisma` holds versioned SQL migrations and a deterministic labeled seed. The legacy React/Flask app remains in `src` and `backend`.
 
-### New interface
+Core records have UUIDs, owner IDs, versions, timestamps and deletion tombstones. Repositories validate every parent reference, serialize owner mutations, reject stale versions and protect closed seasons. Database constraints also enforce matching owners/fields and one active season per field. Raw SQL in migrations is authoritative for partial indexes and deferrable ownership constraints; review those invariants when adding migrations.
 
-The [Osler reference by strangehelix for UI8](https://dribbble.com/shots/23822889-osler-Web-UI-AI-Telehealth-Telemedicine-Website) informs the soft surfaces, deep green, lime accents, rounded controls and locally served Nunito typography. Noto Sans Devanagari supports Hindi. Font files and their licenses come from the installed Fontsource packages and are bundled locally. This is an adaptation for field work; no proprietary medical artwork or claims are copied, and exact template parity is not claimed.
+The media API accepts JPEG, PNG and WebP up to 8 MiB and 40 megapixels. It validates decoded content, resizes to a 1600px long edge and re-encodes without EXIF. Short-lived signed S3 writes stay behind an owner-checked same-origin proxy, so another tailnet device does not need direct storage access. Originals are private, and retrieval responses are not cached. The complete photo-capture workflow is a later UI increment.
 
-| Desktop foundation                                                                                             | Mobile foundation                                                                                                            |
-| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| ![CropCare foundation with sample visits, concern and selected field](docs/screenshots/foundation-desktop.jpg) | ![CropCare mobile foundation with a large observation action and labeled navigation](docs/screenshots/foundation-mobile.jpg) |
+| New API                                                                           | Purpose                                           |
+| --------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `POST /api/auth/request-code`, `/verify-code`                                     | Local email-code sign-in                          |
+| `POST /api/auth/guest`, `/logout`                                                 | Guest entry / session logout                      |
+| `GET /api/auth/principal`                                                         | Current owner and importable guest count          |
+| `POST /api/account/import`                                                        | Explicit, transactional guest-to-account transfer |
+| `/api/fields`, `/api/seasons`, `/api/observations`, `/api/concerns`, `/api/tasks` | Owner-scoped collection and record CRUD           |
+| `POST /api/media/upload-url`                                                      | Allocate a private five-minute upload             |
+| `PUT /api/media/:id/upload`, `POST /api/media/:id/finalize`                       | Transfer and validate image content               |
+| `GET /api/media/:id`                                                              | Owner-checked ready image                         |
 
-[Hindi mobile preview](docs/screenshots/foundation-hindi.jpg)
+Create payloads reject submitted owner/version/timestamp fields. Updates use `{ "expectedVersion": 1, "changes": { ... } }`; deletion requires `expectedVersion`. All browser mutations check the request origin. Season/task/concern CRUD is available at the API level; their complete farmer workflows are not presented as finished UI.
 
-### Access over Tailscale
+### Migration, seed and storage maintenance
 
-With the new local app running:
+```bash
+npm run db:seed            # additive labeled local sample; safe to repeat
+npm run media:cleanup      # clean expired unfinished uploads; retains legacy archives
+npm run import:legacy -- --source SOURCE.sqlite3 --workspace LEGACY_WORKSPACE_ID --owner OWNER_UUID
+```
+
+The importer defaults to a dry run. Applying requires `--apply --backup NEW_BACKUP_PATH`; the source is always read-only. Stable import receipts prevent duplicates and preserve original JSON. Unsupported/corrupt legacy photo bytes are archived privately with a recorded key and checksum, rather than displayed. Read [migration and recovery instructions](docs/operations/MIGRATION.md) before importing real records. No existing farmer workspace was imported or removed during verification.
+
+### Checks
+
+Start infrastructure and apply migrations before running integration/browser checks:
+
+```bash
+npm run check:domain
+npm run check:web
+npm run infra:check
+npm run test:integration
+python3 scripts/test_read_legacy.py
+npx playwright install chromium
+npm run test:e2e:web
+```
+
+The new tests exercise real PostgreSQL, SMTP/Mailpit and S3-compatible storage. Browser checks cover 320/390px phones, tablet and desktop, both interface languages, accessibility, server persistence, account import, recovery and failed/offline writes. The `/api/health` liveness response is separate from infrastructure readiness.
+
+Verified locally on 22 December 2026: **34 new production browser tests, 52 legacy browser tests, 17 database/storage/authentication integration tests, 25 unit tests and 26 Python tests passed**. Six redundant viewport runs of API/recovery cases are intentionally skipped. Strict type checks and builds pass; the legacy lint retains nine existing Fast Refresh warnings.
+
+Automated browser emulation does not establish physical phone, outdoor or farmer usability. Fluent Hindi review and farmer trials remain outstanding. This is a local development milestone; production delivery, trusted HTTPS, proxy-level abuse controls and dependency advisory review remain release work. No deployment is configured by these changes.
+
+### Interface
+
+The [Osler reference by strangehelix for UI8](https://dribbble.com/shots/23822889-osler-Web-UI-AI-Telehealth-Telemedicine-Website) informs the pale surfaces, forest green, lime, rounded controls and self-hosted Nunito. Noto Sans Devanagari supports Hindi. Font/icon licenses are included; no proprietary medical artwork or claims are copied.
+
+| Server-backed desktop workspace                                                                           | Mobile field selection                                                                                    |
+| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| ![Osler-inspired account workspace with a saved sample observation](docs/screenshots/account-desktop.jpg) | ![Mobile account workspace with field selection and simple controls](docs/screenshots/account-mobile.jpg) |
+
+| Mobile observation form                                                                              | Hindi observation form                                                                             |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| ![Mobile observation form and server-saved sample note](docs/screenshots/account-journal-mobile.jpg) | ![Hindi interface with a Hindi-authored sample field and note](docs/screenshots/account-hindi.jpg) |
+
+Screenshots are browser captures of labeled synthetic records saved and reloaded through the real API. Each has a source-commit sidecar. [Dashboard preview](docs/screenshots/foundation-desktop.jpg) · [Mobile dashboard](docs/screenshots/foundation-mobile.jpg).
+
+### Tailscale access
+
+Keep `npm run dev:new` running and start:
 
 ```bash
 npm run dev:tailnet:web
 ```
 
-Open the printed tailnet-only HTTP address on another connected device. The existing `npm run dev:tailnet` still forwards the legacy app on port 8080. Neither command opens a public tunnel. The current HTTP forwarder is for browsing; it does not establish the secure context needed for future service workers, camera or microphone features. Those require a trusted HTTPS setup.
+Open the printed tailnet-only HTTP address on another connected device. Account endpoints and media use the same origin. The host’s local Mailpit inbox supplies the sign-in code. Neither command publishes a site or enables Funnel. Current HTTP access supports basic browsing and server saves; HTTPS-dependent service workers, camera and microphone are not claimed working. The legacy forwarder remains `npm run dev:tailnet` on port 8080.
 
 ## Working legacy guest app
 

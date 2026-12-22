@@ -82,10 +82,8 @@ jobs:
           cache: npm
       - name: Install workspaces
         run: npm ci
-      - name: Check shared contracts
-        run: npm run check:domain
-      - name: Check and build Next.js foundation
-        run: npm run check:web
+      - name: Prepare private local configuration
+        run: node scripts/prepare-env.mjs
       - name: Start local infrastructure
         run: npm run infra:up
       - name: Generate client and apply foundation migration
@@ -94,6 +92,16 @@ jobs:
           npm run db:migrate
       - name: Verify database, storage and mail readiness
         run: npm run infra:check
+      - name: Check shared contracts
+        run: npm run check:domain
+      - name: Check and build Next.js app
+        run: npm run check:web
+      - name: Test real owned data, authentication, storage and migration
+        run: |
+          npm run test:integration
+          python3 scripts/test_read_legacy.py
+          npm run db:seed
+          npm run db:seed
       - name: Install browser
         run: npx playwright install --with-deps chromium
       - name: Test bilingual foundation in production mode
