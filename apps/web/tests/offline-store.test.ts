@@ -4,24 +4,43 @@ import { describe, expect, it } from "vitest";
 import { OwnerDatabase } from "../lib/offline/database";
 import { LocalStore } from "../lib/offline/store";
 
-const fresh = (owner: string) => new LocalStore(owner, new OwnerDatabase(`${owner}-${crypto.randomUUID()}`));
+const fresh = (owner: string) =>
+  new LocalStore(owner, new OwnerDatabase(`${owner}-${crypto.randomUUID()}`));
 
 describe("owner-scoped offline store", () => {
   it("isolates records and media by owner database", async () => {
-    const a = fresh("a"); const b = fresh("b");
+    const a = fresh("a");
+    const b = fresh("b");
     await a.save("field", "f1", { name: "A" });
-    await a.putMedia({ id: "m1", blob: new Blob(["a"]), mimeType: "text/plain", fileName: "a.txt" });
+    await a.putMedia({
+      id: "m1",
+      blob: new Blob(["a"]),
+      mimeType: "text/plain",
+      fileName: "a.txt",
+    });
     expect(await b.get("field", "f1")).toBeUndefined();
     expect(await b.getMedia("m1")).toBeUndefined();
-    await a.db.delete(); await b.db.delete();
+    await a.db.delete();
+    await b.db.delete();
   });
 
   it("rolls back record and outbox together", async () => {
     const s = fresh("rollback");
-    await expect(s.db.transaction("rw", s.db.records, s.db.outbox, async () => {
-      await s.db.records.put({ entity: "field", id: "f", ownerId: s.ownerId, data: {}, syncState: "pending", serverVersion: 0, localRevision: 1, updatedAt: Date.now() });
-      throw new Error("abort");
-    })).rejects.toThrow("abort");
+    await expect(
+      s.db.transaction("rw", s.db.records, s.db.outbox, async () => {
+        await s.db.records.put({
+          entity: "field",
+          id: "f",
+          ownerId: s.ownerId,
+          data: {},
+          syncState: "pending",
+          serverVersion: 0,
+          localRevision: 1,
+          updatedAt: Date.now(),
+        });
+        throw new Error("abort");
+      }),
+    ).rejects.toThrow("abort");
     expect(await s.get("field", "f")).toBeUndefined();
     expect(await s.pending()).toEqual([]);
     await s.db.delete();
@@ -43,11 +62,20 @@ describe("owner-scoped offline store", () => {
 
   it("ignores stale pull versions and preserves pending tombstones", async () => {
     const s = fresh("pull");
-    await s.applyPull([{ entity: "field", id: "f", data: { name: "server2" }, version: 2 }], "c2");
-    await s.applyPull([{ entity: "field", id: "f", data: { name: "server1" }, version: 1 }], "c1");
+    await s.applyPull(
+      [{ entity: "field", id: "f", data: { name: "server2" }, version: 2 }],
+      "c2",
+    );
+    await s.applyPull(
+      [{ entity: "field", id: "f", data: { name: "server1" }, version: 1 }],
+      "c1",
+    );
     expect((await s.get("field", "f"))?.data.name).toBe("server2");
     await s.save("field", "f", { name: "local" }, "delete");
-    await s.applyPull([{ entity: "field", id: "f", data: { name: "remote" }, version: 3 }], "c3");
+    await s.applyPull(
+      [{ entity: "field", id: "f", data: { name: "remote" }, version: 3 }],
+      "c3",
+    );
     const rec = await s.get("field", "f");
     expect(rec?.deleted).toBe(true);
     expect(rec?.syncState).toBe("conflict");
@@ -58,34 +86,162 @@ describe("owner-scoped offline store", () => {
     const owner = `upgrade-${crypto.randomUUID()}`;
     const name = `cropcare-local-${encodeURIComponent(owner)}`;
     const old = new Dexie(name);
-    old.version(1).stores({ records: "[entity+id],ownerId,[ownerId+syncState]", outbox: "operationId,ownerId,[ownerId+status],recordId", media: "[ownerId+id],createdAt", conflicts: "[ownerId+recordId]", metadata: "key" });
+    old
+      .version(1)
+      .stores({
+        records: "[entity+id],ownerId,[ownerId+syncState]",
+        outbox: "operationId,ownerId,[ownerId+status],recordId",
+        media: "[ownerId+id],createdAt",
+        conflicts: "[ownerId+recordId]",
+        metadata: "key",
+      });
     await old.open();
-    await old.table("records").put({ entity: "field", id: "f", ownerId: owner, data: { name: "pending" }, syncState: "pending", serverVersion: 0, localRevision: 1, updatedAt: Date.now() });
-    await old.table("outbox").put({ operationId: "op", entity: "field", recordId: "f", ownerId: owner, action: "create", baseVersion: null, changes: { name: "pending" }, revision: 1, createdAt: Date.now(), status: "pending" });
-    await old.table("media").put({ id: "m", ownerId: owner, blob: new Blob(["bytes"]), mimeType: "text/plain", fileName: "m.txt", createdAt: Date.now() });
+    await old
+      .table("records")
+      .put({
+        entity: "field",
+        id: "f",
+        ownerId: owner,
+        data: { name: "pending" },
+        syncState: "pending",
+        serverVersion: 0,
+        localRevision: 1,
+        updatedAt: Date.now(),
+      });
+    await old
+      .table("outbox")
+      .put({
+        operationId: "op",
+        entity: "field",
+        recordId: "f",
+        ownerId: owner,
+        action: "create",
+        baseVersion: null,
+        changes: { name: "pending" },
+        revision: 1,
+        createdAt: Date.now(),
+        status: "pending",
+      });
+    await old
+      .table("media")
+      .put({
+        id: "m",
+        ownerId: owner,
+        blob: new Blob(["bytes"]),
+        mimeType: "text/plain",
+        fileName: "m.txt",
+        createdAt: Date.now(),
+      });
     expect(await old.table("records").count()).toBe(1);
     expect(await old.table("outbox").count()).toBe(1);
     expect(await old.table("media").count()).toBe(1);
     old.close();
     const upgraded = new OwnerDatabase(owner);
     await upgraded.open();
-    expect((await upgraded.records.get(["field", "f"]))?.data.name).toBe("pending");
-    expect(await (await upgraded.media.get([owner, "m"]))?.blob.text()).toBe("bytes");
+    expect((await upgraded.records.get(["field", "f"]))?.data.name).toBe(
+      "pending",
+    );
+    expect(await (await upgraded.media.get([owner, "m"]))?.blob.text()).toBe(
+      "bytes",
+    );
     expect((await upgraded.metadata.get("schemaVersion"))?.value).toBe(3);
     await upgraded.delete();
   });
-  it("rolls back the real save when an outbox write fails",async()=>{
-    const store=fresh("quota");store.db.outbox.hook("creating",()=>{throw new DOMException("Full","QuotaExceededError");});
-    await expect(store.save("field","f",{name:"Retain text"})).rejects.toThrow();expect(await store.get("field","f")).toBeUndefined();expect(await store.pending()).toEqual([]);await store.db.delete();
+  it("rolls back the real save when an outbox write fails", async () => {
+    const store = fresh("quota");
+    store.db.outbox.hook("creating", () => {
+      throw new DOMException("Full", "QuotaExceededError");
+    });
+    await expect(
+      store.save("field", "f", { name: "Retain text" }),
+    ).rejects.toThrow();
+    expect(await store.get("field", "f")).toBeUndefined();
+    expect(await store.pending()).toEqual([]);
+    await store.db.delete();
   });
-  it("keeps attempted payloads immutable and rebases a later edit after acknowledgement",async()=>{
-    const store=fresh("retry");await store.applyPull([{entity:"field",id:"f",data:{name:"Old",crop:"Wheat"},version:1}],"cursor");await store.save("field","f",{name:"First"});const first=(await store.pending())[0];await store.markInflight(first.operationId);await store.recoverInflight();await store.save("field","f",{name:"Second"});const queued=await store.pending();expect(queued[0].operationId).toBe(first.operationId);expect(queued[0].changes.name).toBe("First");expect(queued).toHaveLength(2);await store.acknowledge(first.operationId,2,{name:"First",crop:"Rice",version:2});expect((await store.get("field","f"))?.data).toMatchObject({name:"Second",crop:"Rice"});expect((await store.pending())[0].baseVersion).toBe(2);await store.db.delete();
+  it("keeps attempted payloads immutable and rebases a later edit after acknowledgement", async () => {
+    const store = fresh("retry");
+    await store.applyPull(
+      [
+        {
+          entity: "field",
+          id: "f",
+          data: { name: "Old", crop: "Wheat" },
+          version: 1,
+        },
+      ],
+      "cursor",
+    );
+    await store.save("field", "f", { name: "First" });
+    const first = (await store.pending())[0];
+    await store.markInflight(first.operationId);
+    await store.recoverInflight();
+    await store.save("field", "f", { name: "Second" });
+    const queued = await store.pending();
+    expect(queued[0].operationId).toBe(first.operationId);
+    expect(queued[0].changes.name).toBe("First");
+    expect(queued).toHaveLength(2);
+    await store.acknowledge(first.operationId, 2, {
+      name: "First",
+      crop: "Rice",
+      version: 2,
+    });
+    expect((await store.get("field", "f"))?.data).toMatchObject({
+      name: "Second",
+      crop: "Rice",
+    });
+    expect((await store.pending())[0].baseVersion).toBe(2);
+    await store.db.delete();
   });
-  it("rebootstraps without erasing pending records and includes blobs in a private export",async()=>{
-    const store=fresh("bootstrap");await store.applyPull([{entity:"field",id:"server",data:{name:"Server"},version:1}],"old");await store.save("field","local",{name:"Local"});await store.putMedia({id:"photo",blob:new Blob(["original"]),mimeType:"image/png",fileName:"photo.png"});await store.applyPull([],"fresh",true);expect((await store.get("field","local"))?.data.name).toBe("Local");expect(await store.get("field","server")).toBeUndefined();const backup=await store.exportPending();expect(backup.outbox).toHaveLength(1);expect(backup.media[0].base64).toBe(btoa("original"));await store.db.delete();
+  it("rebootstraps without erasing pending records and includes blobs in a private export", async () => {
+    const store = fresh("bootstrap");
+    await store.applyPull(
+      [{ entity: "field", id: "server", data: { name: "Server" }, version: 1 }],
+      "old",
+    );
+    await store.save("field", "local", { name: "Local" });
+    await store.putMedia({
+      id: "photo",
+      blob: new Blob(["original"]),
+      mimeType: "image/png",
+      fileName: "photo.png",
+    });
+    await store.applyPull([], "fresh", true);
+    expect((await store.get("field", "local"))?.data.name).toBe("Local");
+    expect(await store.get("field", "server")).toBeUndefined();
+    const backup = await store.exportPending();
+    expect(backup.outbox).toHaveLength(1);
+    expect(backup.media[0].base64).toBe(btoa("original"));
+    await store.db.delete();
   });
-  it("retains every intended change when resolving an overlap and archives the decision",async()=>{
-    const store=fresh("choice");await store.applyPull([{entity:"field",id:"f",data:{name:"Base",crop:"Wheat",version:1},version:1}],"one");await store.save("field","f",{name:"Mine",crop:"Rice"});const op=(await store.pending())[0];await store.handleResult({operationId:op.operationId,status:"conflict",serverRecord:{id:"f",name:"Theirs",crop:"Wheat",version:2},conflictingFields:["name"]});await store.resolveConflict("field","f","local");expect((await store.pending())[0].changes).toMatchObject({name:"Mine",crop:"Rice"});expect((await store.pending())[0].baseVersion).toBe(2);expect((await store.db.conflicts.toArray())[0].resolvedAt).toBeTruthy();await store.db.delete();
+  it("retains every intended change when resolving an overlap and archives the decision", async () => {
+    const store = fresh("choice");
+    await store.applyPull(
+      [
+        {
+          entity: "field",
+          id: "f",
+          data: { name: "Base", crop: "Wheat", version: 1 },
+          version: 1,
+        },
+      ],
+      "one",
+    );
+    await store.save("field", "f", { name: "Mine", crop: "Rice" });
+    const op = (await store.pending())[0];
+    await store.handleResult({
+      operationId: op.operationId,
+      status: "conflict",
+      serverRecord: { id: "f", name: "Theirs", crop: "Wheat", version: 2 },
+      conflictingFields: ["name"],
+    });
+    await store.resolveConflict("field", "f", "local");
+    expect((await store.pending())[0].changes).toMatchObject({
+      name: "Mine",
+      crop: "Rice",
+    });
+    expect((await store.pending())[0].baseVersion).toBe(2);
+    expect((await store.db.conflicts.toArray())[0].resolvedAt).toBeTruthy();
+    await store.db.delete();
   });
-
 });

@@ -1,0 +1,13 @@
+{
+  "sourceCommit": "d87ec905c63762a92e9b428be22659cd702bb31d",
+  "capturedAt": "2026-12-22T09:47:16.555Z",
+  "route": "/account",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "fullPage": true,
+  "scrollY": 0,
+  "data": "Labeled synthetic records; offline note saved and reloaded, conflict from a second browser context",
+  "tool": "Playwright Chromium; axe WCAG A/AA checks passed"
+}

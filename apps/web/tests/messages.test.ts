@@ -26,11 +26,11 @@ describe("account language coverage", () => {
     for (const value of Object.values(accountHi))
       expect(value.trim().length).toBeGreaterThan(0);
   });
-  it("states server-only saving and guest recovery limits in both languages", () => {
+  it("distinguishes device saves, sync and guest recovery in both languages", () => {
     expect(accountEn.notice).toContain(
-      "Offline saving and sync are not available",
+      "device first",
     );
-    expect(accountHi.notice).toContain("ऑफ़लाइन");
+    expect(accountHi.notice).toContain("डिवाइस");
     expect(accountEn.guestNotice).toContain("Clearing browser data");
     expect(accountHi.guestNotice).toContain("ब्राउज़र डेटा हटाने");
   });

@@ -4,13 +4,13 @@ A mobile-first field companion for keeping crop observations, concerns and follo
 
 **Local development only.** The replacement app is being introduced alongside the working legacy guest release; they use separate databases and never dual-write records.
 
-| Application           | Address                                                 | Available now                                                                           |
-| --------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| New account workspace | [localhost:3000/account](http://localhost:3000/account) | Email-code accounts, guest access, explicit guest import, fields and server-saved notes |
-| New interface preview | [localhost:3000](http://localhost:3000)                 | Labeled sample dashboard, field context and concern timeline in English/Hindi           |
-| Legacy guest app      | [localhost:8080](http://localhost:8080)                 | Field/season journal, tasks, photos, weather and a small wheat symptom checklist        |
+| Application           | Address                                                 | Available now                                                                                              |
+| --------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| New account workspace | [localhost:3000/account](http://localhost:3000/account) | Email-code accounts, guest access, explicit guest import, fields, offline notes, sync and conflict choices |
+| New interface preview | [localhost:3000](http://localhost:3000)                 | Labeled sample dashboard, field context and concern timeline in English/Hindi                              |
+| Legacy guest app      | [localhost:8080](http://localhost:8080)                 | Field/season journal, tasks, photos, weather and a small wheat symptom checklist                           |
 
-The new workspace saves to PostgreSQL. Its sample dashboard remains illustrative. Offline saving, synchronization and the complete daily field workflow have **not** been introduced into the new app. Existing SQLite records remain untouched unless an operator explicitly imports a backed-up workspace.
+The new workspace saves fields and observations to this device first, then syncs them to PostgreSQL. Saved notes survive offline reloads after the app shell is ready. Conflicting edits show both values for a choice. The sample dashboard remains illustrative; complete season, task and photo workflows are later increments. Existing SQLite records remain untouched unless an operator explicitly imports a backed-up workspace.
 
 ## Run locally
 
@@ -35,17 +35,22 @@ Ctrl+C stops the web process; `npm run infra:down` stops containers without dele
 4. Sign in and review the guest record count. Choose **Import guest records** explicitly; signing in alone never moves the guest records.
 5. Sign out and request a fresh code in another browser to return to the same account. Codes expire after ten minutes, work once, allow at most five wrong attempts, and have a one-minute resend cooldown. Recipient and global request budgets also apply.
 
-Guest access depends on the browser’s HTTP-only cookie. Clearing browser data can remove that access; import records into an account first. The new form preserves typed text when a request fails but does not promise to retain unsaved text after leaving or reloading. English/Hindi switches translate interface copy; farmer-written names and notes remain exactly as entered.
+Guest access depends on the browser’s HTTP-only cookie. Clearing browser data can remove that access; import records into an account first. Saved records and observation drafts stay in the current owner’s IndexedDB partition. Press **Save observation** and check its status before leaving; an unsaved field-name edit is protected by a navigation warning, rather than automatically saved. English/Hindi switches translate interface copy; farmer-written names and notes remain exactly as entered.
 
 ### Architecture
 
 ```mermaid
 flowchart LR
   UI[Next.js App Router · React · strict TypeScript] --> Auth[Auth.js email-code sessions / guest cookie]
-  UI --> API[Owner-checked route handlers]
+  UI --> Local[(Dexie · owner-scoped records, blobs and outbox)]
+  Local --> Sync[Principal check · tab lease · retry coordinator]
+  Sync --> API[Owner-checked push / cursor pull]
+  UI --> API
   API --> Contracts[Shared Zod mutation contracts]
   API --> Services[Transactional domain repositories]
   Services --> DB[(PostgreSQL · Prisma)]
+  DB --> Feed[Ordered changefeed + idempotent receipts]
+  Feed --> Sync
   API --> Media[Bounded same-origin media proxy]
   Media --> S3[Private RustFS · signed S3 transfers]
   Auth --> Mail[Replaceable OTP delivery · local Mailpit]
@@ -71,6 +76,27 @@ The media API accepts JPEG, PNG and WebP up to 8 MiB and 40 megapixels. It valid
 
 Create payloads reject submitted owner/version/timestamp fields. Updates use `{ "expectedVersion": 1, "changes": { ... } }`; deletion requires `expectedVersion`. All browser mutations check the request origin. Season/task/concern CRUD is available at the API level; their complete farmer workflows are not presented as finished UI.
 
+### Offline saves and sync
+
+1. Open `/account` online and enter a guest workspace or sign in. Wait for **Ready to reopen offline**. Offline access needs localhost or trusted HTTPS and a successful first load.
+2. Disconnect. Create a field or save an observation. **Waiting to sync** means the record is saved on this device. Close/reopen `/account` or reload; it remains available.
+3. Reconnect. Sync runs on reconnect, opening/focusing the page and periodically while visible. **Sync now** retries explicitly. **Synced** confirms the server receipt; repeating an interrupted request does not duplicate the record.
+4. If two devices change the same value, compare **Your saved change** and **Updated server record**. Choose **Keep my change** or **Use updated record**. Disjoint changes merge automatically. Deleted records are never silently restored; keeping a conflicting edit creates a new copy.
+5. A failed or expired sign-in pauses sync and retains local records. Pending work must sync or be exported before switching accounts; earlier records remain in their original partition. Explicit sign-out locks the cached workspace. The app does not encrypt browser records, and storage can be cleared or evicted. Export important pending work and keep the JSON backup private. A backup viewer/importer is not yet provided.
+
+Record/outbox writes are one IndexedDB transaction. Attempted operations keep immutable IDs and payloads; server receipts are committed with the mutation. PostgreSQL triggers include direct API/import changes in an owner-ordered feed. Opaque cursors bind owner, epoch and sequence; expired cursors rebootstrap without discarding pending work. Conflicts retain both snapshots and the resolution history locally. Cross-tab leases reduce duplicate sends; receipts make retries safe.
+
+The service worker caches only the generic account shell, public assets and fonts. It excludes API, authentication, share and private media responses. Updates wait for an explicit action and are blocked while changes or edits remain pending; they do not delete IndexedDB. Sync requires the page to be open; it is not an operating-system background service. Local media blobs and retry support are foundations for the later photo UI.
+
+For a stable offline test, stop the dev server, run `npm run build:web`, then `npm run start:web`, and visit `http://localhost:3000/account`. Development hot reload assets can change during edits; use the production build for offline acceptance testing.
+
+| Sync API                      | Purpose                                                                      |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| `POST /api/sync/push`         | Up to 100 idempotent operations with base versions and per-record receipts   |
+| `GET /api/sync/pull?cursor=…` | Owner-scoped bootstrap and ordered incremental changes, including tombstones |
+
+Both routes require the authenticated owner in `X-CropCare-Owner`; stale browser work cannot write into a newly signed-in account.
+
 ### Migration, seed and storage maintenance
 
 ```bash
@@ -95,11 +121,11 @@ npx playwright install chromium
 npm run test:e2e:web
 ```
 
-The new tests exercise real PostgreSQL, SMTP/Mailpit and S3-compatible storage. Browser checks cover 320/390px phones, tablet and desktop, both interface languages, accessibility, server persistence, account import, recovery and failed/offline writes. The `/api/health` liveness response is separate from infrastructure readiness.
+The new tests exercise real PostgreSQL, SMTP/Mailpit and S3-compatible storage. Browser checks cover 320/390px phones, tablet and desktop, both interface languages, accessibility, local persistence, offline close/reopen, parent-first sync, lost responses, two tabs, conflicts, session expiry, account isolation, import and recovery into the same cached account. The `/api/health` liveness response is separate from infrastructure readiness.
 
-Verified locally on 22 December 2026: **34 new production browser tests, 52 legacy browser tests, 17 database/storage/authentication integration tests, 25 unit tests and 26 Python tests passed**. Six redundant viewport runs of API/recovery cases are intentionally skipped. Strict type checks and builds pass; the legacy lint retains nine existing Fast Refresh warnings.
+Verified locally on 22 December 2026: **64 new production browser tests, 52 legacy browser tests, 25 database/storage/authentication integration tests, 34 unit tests and 26 Python tests passed**. The browser suite runs at 320, 390, 768 and 1440px. IndexedDB unit tests also cover atomic failure, immutable retries, retained blobs, schema upgrades and conflict resolution. Twelve redundant viewport runs of media/recovery/worker-lifecycle cases are intentionally skipped. A real worker-version transition also verifies that updates wait for pending records and retain data after activation. Strict type checks and builds pass; the legacy lint retains nine existing Fast Refresh warnings.
 
-Automated browser emulation does not establish physical phone, outdoor or farmer usability. Fluent Hindi review and farmer trials remain outstanding. This is a local development milestone; production delivery, trusted HTTPS, proxy-level abuse controls and dependency advisory review remain release work. No deployment is configured by these changes.
+Automated browser emulation does not establish physical phone, outdoor or farmer usability. Fluent Hindi review and farmer trials remain outstanding. This is a local development milestone; production delivery, trusted HTTPS and proxy-level abuse controls remain release work. The clean dependency install reports 12 advisories (five moderate, seven high); dependency remediation remains outstanding. No deployment is configured by these changes.
 
 ### Interface
 
@@ -113,7 +139,13 @@ The [Osler reference by strangehelix for UI8](https://dribbble.com/shots/2382288
 | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | ![Mobile observation form and server-saved sample note](docs/screenshots/account-journal-mobile.jpg) | ![Hindi interface with a Hindi-authored sample field and note](docs/screenshots/account-hindi.jpg) |
 
-Screenshots are browser captures of labeled synthetic records saved and reloaded through the real API. Each has a source-commit sidecar. [Dashboard preview](docs/screenshots/foundation-desktop.jpg) · [Mobile dashboard](docs/screenshots/foundation-mobile.jpg).
+| Offline journal on mobile                                                                 | Conflict choice on mobile                                                                            |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| ![Saved offline observation waiting to sync](docs/screenshots/offline-journal-mobile.jpg) | ![Two field names shown with explicit resolution choices](docs/screenshots/sync-conflict-mobile.jpg) |
+
+[Offline desktop workspace](docs/screenshots/offline-desktop.jpg) · [Desktop conflict view](docs/screenshots/sync-conflict-desktop.jpg). Reproduce with `node scripts/capture-offline.mjs` against the production-mode local server.
+
+Screenshots are browser captures of labeled synthetic records saved and reloaded locally or through the real API. Each has a source-commit sidecar. [Dashboard preview](docs/screenshots/foundation-desktop.jpg) · [Mobile dashboard](docs/screenshots/foundation-mobile.jpg).
 
 ### Tailscale access
 
@@ -123,7 +155,7 @@ Keep `npm run dev:new` running and start:
 npm run dev:tailnet:web
 ```
 
-Open the printed tailnet-only HTTP address on another connected device. Account endpoints and media use the same origin. The host’s local Mailpit inbox supplies the sign-in code. Neither command publishes a site or enables Funnel. Current HTTP access supports basic browsing and server saves; HTTPS-dependent service workers, camera and microphone are not claimed working. The legacy forwarder remains `npm run dev:tailnet` on port 8080.
+Open the printed tailnet-only HTTP address on another connected device. Account endpoints and media use the same origin. The host’s local Mailpit inbox supplies the sign-in code. Neither command publishes a site or enables Funnel. Use the development runner for this HTTP preview; production-mode sessions use secure cookies. Current tailnet HTTP access supports browsing and local saves while the page is open; service-worker offline reopening needs localhost or trusted HTTPS. Camera and microphone are not claimed working. The legacy forwarder remains `npm run dev:tailnet` on port 8080.
 
 ## Working legacy guest app
 
@@ -249,4 +281,4 @@ The wheat checklist cites [SDSU Extension](https://extension.sdstate.edu/stripe-
 
 This is a local guest workspace, not a production farm service. Keep its cookie to retain access; clearing cookies loses access to the guest records. Export is a readable backup, not an account-recovery or re-import feature. A manually entered location without coordinates has no forecast. Browser text drafts are not an offline sync queue.
 
-Server-backed accounts/recovery, offline synchronization, reviewed local-language support, and grower field trials remain future work. The account/advisory area is an earlier browser-local demo and is separate from the verified field workflow. Forecasts and symptom matches are context for observation, not agronomic instructions. Automated viewport/accessibility tests do not establish physical-device usability or farmer validation. No impact figures or model-accuracy claims are invented.
+Server-backed accounts and offline synchronization are available in the replacement app described above. The legacy account/advisory area remains an earlier browser-local demo, separate from both the verified legacy field workflow and the replacement app. Fluent local-language review and grower field trials remain future work. Forecasts and symptom matches are context for observation, not agronomic instructions. Automated viewport/accessibility tests do not establish physical-device usability or farmer validation. No impact figures or model-accuracy claims are invented.

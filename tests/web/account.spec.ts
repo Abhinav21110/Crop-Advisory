@@ -44,7 +44,7 @@ async function signedIn(request: APIRequestContext, address: string) {
   return code;
 }
 
-test("guest field and observation persist after reload, with usable Hindi and offline failure", async ({
+test("guest field and observation persist after reload, with usable Hindi and offline saving", async ({
   page,
   context,
 }) => {
@@ -98,8 +98,8 @@ test("guest field and observation persist after reload, with usable Hindi and of
   await context.setOffline(true);
   await expect(
     page.getByRole("button", { name: "Save observation", exact: true }),
-  ).toBeDisabled();
-  await expect(page.getByRole("status")).toContainText("You are offline");
+  ).toBeEnabled();
+  await expect(page.locator(".notice-banner")).toContainText("You are offline");
   await expect(
     page.getByLabel("What did you notice?", { exact: true }),
   ).toHaveValue("Keep this draft while offline");
@@ -156,6 +156,9 @@ test("email code, explicit guest import and fresh-browser isolation", async ({
   await page
     .getByRole("button", { name: "Send sign-in code", exact: true })
     .click();
+  await expect(
+    page.getByLabel("Six-digit code", { exact: true }),
+  ).toBeVisible();
   const code = await codeFor(address);
   await page.getByLabel("Six-digit code", { exact: true }).fill(code);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -347,4 +350,76 @@ test("a fresh code recovers the same account in another browser", async ({
     await first.close();
     await second.close();
   }
+});
+
+test("same-account email recovery resumes a retained offline queue", async ({
+  page,
+  context,
+}, info) => {
+  test.skip(
+    info.project.name !== "desktop",
+    "Recovery is independent of viewport",
+  );
+  test.setTimeout(100000);
+  const address = `offline-reauth-${randomUUID()}@example.test`;
+  await signedIn(page.request, address);
+  await page.goto("/account");
+  await page
+    .getByLabel("Field name", { exact: true })
+    .fill("Recovery sync plot");
+  await page.getByRole("button", { name: "Add field", exact: true }).click();
+  await expect(page.locator(".sync-banner > strong")).toHaveText("Synced", {
+    timeout: 20000,
+  });
+  const owner = (await (await page.request.get("/api/auth/principal")).json())
+    .principal.ownerId;
+  await context.setOffline(true);
+  await page
+    .getByLabel("What did you notice?", { exact: true })
+    .fill("Pending through sign-in recovery");
+  await page
+    .getByRole("button", { name: "Save observation", exact: true })
+    .click();
+  await expect(page.locator(".timeline")).toContainText(
+    "Pending through sign-in recovery",
+  );
+  await context.clearCookies();
+  await context.setOffline(false);
+  await page
+    .getByRole("button", { name: "Sync now", exact: true })
+    .first()
+    .click();
+  await expect(page.locator(".sync-banner")).toContainText(
+    "Sign in again to sync",
+    { timeout: 20000 },
+  );
+  // Keep the actual resend cooldown; no auth records or clocks are modified.
+  await new Promise((resolve) => setTimeout(resolve, 61000));
+  await page.getByLabel("Email address", { exact: true }).fill(address);
+  await page
+    .getByRole("button", { name: "Send sign-in code", exact: true })
+    .click();
+  await expect(
+    page.getByLabel("Six-digit code", { exact: true }),
+  ).toBeVisible();
+  const code = await codeFor(address);
+  await page.getByLabel("Six-digit code", { exact: true }).fill(code);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.locator(".sync-banner > strong")).toHaveText("Synced", {
+    timeout: 20000,
+  });
+  expect(
+    (await (await page.request.get("/api/auth/principal")).json()).principal
+      .ownerId,
+  ).toBe(owner);
+  expect(
+    (await (await page.request.get("/api/observations")).json()).items.filter(
+      (item: { note: string }) =>
+        item.note === "Pending through sign-in recovery",
+    ),
+  ).toHaveLength(1);
+  await page.reload();
+  await expect(page.locator(".timeline")).toContainText(
+    "Pending through sign-in recovery",
+  );
 });
