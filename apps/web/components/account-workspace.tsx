@@ -8,7 +8,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { liveQuery } from "dexie";
-import { LocalStore, type SyncState } from "../lib/offline";
+import { LocalStore, type LocalRecord, type SyncState } from "../lib/offline";
 import {
   synchronize,
   SessionChanged,
@@ -19,6 +19,8 @@ import OfflineInstall from "./offline-install";
 import SeasonWorkflow from "./season-workflow";
 import ConcernWorkflow from "./concern-workflow";
 import TodayWorkflow from "./today-workflow";
+import { FieldWeather } from "./field-weather";
+import SymptomChecklist from "./symptom-checklist";
 import ObservationInput from "./observation-input";
 import ObservationPhoto from "./observation-photo";
 import VisitConcern from "./visit-concern";
@@ -40,6 +42,7 @@ type Field = {
   name: string;
   syncState: SyncState;
   archived?: boolean;
+  record: LocalRecord;
 };
 type Observation = {
   seasonId?: string;
@@ -291,6 +294,7 @@ export default function AccountWorkspace() {
             name: String(row.data.name),
             archived: !!row.data.archived,
             syncState: row.syncState,
+            record: row,
           })),
       );
       setObservations(
@@ -377,6 +381,13 @@ export default function AccountWorkspace() {
       void store.db.metadata
         .put({ key: "draft:" + fieldId, value })
         .catch(() => setError("storageError"));
+  }
+  function addSymptomNote(text: string) {
+    const previous = noteRef.current;
+    const next = previous.trim() ? previous + "\n\n" + text : text;
+    if (next.length > 2000) return false;
+    writeNote(next);
+    return true;
   }
   async function perform(action: () => Promise<void>) {
     setBusy(true);
@@ -491,6 +502,9 @@ export default function AccountWorkspace() {
       setError("storageError");
     }
   }
+  const selectedField = fields.find((field) => field.id === fieldId);
+  const canWriteVisit =
+    !!selectedField && !selectedField.archived && !closedSeason;
   const visibleObservations = observations
     .filter(
       (item) => item.fieldId === fieldId && (item.seasonId ?? "") === seasonId,
@@ -980,6 +994,14 @@ export default function AccountWorkspace() {
                     }
                   />
                 )}
+                {store && selectedField && !selectedField.archived && (
+                  <FieldWeather
+                    key={store.ownerId + ":" + selectedField.id}
+                    field={selectedField.record}
+                    language={locale}
+                    ownerId={store.ownerId}
+                  />
+                )}
                 <section
                   className="panel journal-panel"
                   aria-labelledby="journal-title"
@@ -1002,10 +1024,7 @@ export default function AccountWorkspace() {
                             : "Link this visit to the selected concern"}
                         </label>
                       )}
-                      {store &&
-                      !closedSeason &&
-                      !fields.find((field) => field.id === fieldId)
-                        ?.archived ? (
+                      {store && canWriteVisit ? (
                         <ObservationInput
                           key={store.ownerId + fieldId + seasonId}
                           ownerId={store.ownerId}
@@ -1031,6 +1050,19 @@ export default function AccountWorkspace() {
                             : "This history is read only. Choose an active field and season to record a new visit."}
                         </p>
                       )}
+                      <SymptomChecklist
+                        key={
+                          "symptoms:" +
+                          principal.ownerId +
+                          ":" +
+                          fieldId +
+                          ":" +
+                          seasonId
+                        }
+                        locale={locale}
+                        onUseNote={addSymptomNote}
+                        canUseNote={canWriteVisit}
+                      />
                       {visibleObservations.length === 0 ? (
                         <p className="empty-records">{t.noVisits}</p>
                       ) : (

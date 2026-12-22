@@ -50,6 +50,12 @@ Guest access depends on the browser’s HTTP-only cookie. Clearing browser data 
 
 Growth timing currently shows **calendar days since the farmer’s sowing date**, plus the farmer’s stage override. It does not infer an agronomic growth stage from an unsourced calendar. Reviewed crop-stage calendars remain a content requirement before such estimates can be enabled.
 
+### Field forecast and wheat checklist
+
+Save a location label, latitude, longitude and time zone in the field's **Field location** settings. The server sends the saved coordinates and time zone to [Open-Meteo](https://open-meteo.com/en/docs) for a three-day forecast. The card shows the location, temperature range, rain chance and when the forecast was retrieved. If a request fails, the last forecast for that location remains available on the same device with a cached or stale label. A forecast older than six hours is labeled stale when loaded. Journal saves work independently.
+
+Open **Check wheat leaf symptoms** in the observation panel. Select visible signs and compare them. The offline checklist shows a possible match with a reference, or **Unsure** when the signs are insufficient or point to multiple patterns. **Use in observation** appends to the draft for review. Save the observation normally to keep it in the journal or link it to a concern.
+
 ### Architecture
 
 ```mermaid
@@ -86,6 +92,7 @@ The media API accepts JPEG, PNG and WebP up to 8 MiB and 40 megapixels. It valid
 | `POST /api/media/upload-url`                                                      | Allocate a private five-minute upload             |
 | `PUT /api/media/:id/upload`, `POST /api/media/:id/finalize`                       | Transfer and validate image content               |
 | `GET /api/media/:id`                                                              | Owner-checked ready image                         |
+| `GET /api/fields/:id/weather` | Field forecast for the current owner and field version |
 
 Create payloads reject submitted owner/version/timestamp fields. Updates use `{ "expectedVersion": 1, "changes": { ... } }`; deletion requires `expectedVersion`. All browser mutations check the request origin.
 
@@ -137,6 +144,8 @@ npm run test:e2e:web
 The new tests exercise real PostgreSQL, SMTP/Mailpit and S3-compatible storage. Daily workflow checks include an offline visit linked to a concern, check-up and resolution, read-only closed history, field separation, archive/restore, recurring dates, rescheduling, photo-only recovery and a lost upload with a fresh-browser photo check. Browser checks cover 320/390px phones, tablet and desktop, both interface languages, accessibility, local persistence, offline close/reopen, parent-first sync, lost responses, two tabs, conflicts, session expiry, account isolation, import and recovery into the same cached account. The `/api/health` liveness response is separate from infrastructure readiness.
 
 Verified locally on 22 December 2026: **74 new production browser tests, 52 legacy browser tests, 28 database/storage/authentication integration tests, 47 unit tests and 26 Python tests passed**. The browser suite runs at 320, 390, 768 and 1440px. IndexedDB unit tests also cover atomic failure, immutable retries, retained blobs, schema upgrades and conflict resolution. Fourteen redundant viewport runs of photo/media/recovery/worker-lifecycle cases are intentionally skipped. A real worker-version transition also verifies that updates wait for pending records and retain data after activation. Strict type checks and builds pass; the legacy lint retains nine existing Fast Refresh warnings.
+
+Phase 5 verification covered a live Open-Meteo response, field ownership and version guards, forecast failure and cached recovery, and the offline checklist across all four browser widths. The journal accepted an offline save while the forecast was unavailable.
 
 Automated browser emulation does not establish physical phone, outdoor or farmer usability. Fluent Hindi review and farmer trials remain outstanding. This is a local development milestone; production delivery, trusted HTTPS and proxy-level abuse controls remain release work. The clean dependency install reports 12 advisories (five moderate, seven high); dependency remediation remains outstanding. No deployment is configured by these changes.
 

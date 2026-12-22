@@ -1452,3 +1452,103 @@ textarea {
   padding: 12px 0;
   cursor: pointer;
 }
+
+.records-layout > .field-weather {
+  grid-column: 1 / -1;
+}
+
+.forecast-days {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  padding: 0;
+  gap: 12px;
+}
+
+.forecast-days li {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding: 12px;
+  background: #f3f6ee;
+  border-radius: 12px;
+}
+
+.symptom-checklist {
+  border-block: 1px solid #dce4dc;
+  padding-block: 4px 12px;
+}
+
+.symptom-checklist > summary:focus-visible {
+  outline: 3px solid #376d2d;
+  outline-offset: 3px;
+}
+
+.symptom-checklist fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 12px 0;
+}
+
+.symptom-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+.symptom-option input {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--forest);
+}
+
+.symptom-checklist [role="status"] {
+  margin-block: 16px 8px;
+}
+
+.symptom-checklist [role="status"] a,
+.field-weather a {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  color: var(--forest);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.symptom-checklist [role="status"] button {
+  display: flex;
+  margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+  .forecast-days {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .forecast-days li {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+  }
+  .forecast-days strong {
+    justify-self: end;
+  }
+  .forecast-days li span {
+    grid-column: 1 / -1;
+  }
+}
+
+.forecast-source,
+.forecast-retrieved {
+  margin-block: 0 8px;
+}
+
+.forecast-days strong {
+  white-space: nowrap;
+}

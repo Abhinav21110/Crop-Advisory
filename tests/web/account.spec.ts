@@ -114,11 +114,19 @@ test("guest field and observation persist after reload, with usable Hindi and of
     .locator("button,input,select")
     .evaluateAll((elements) =>
       elements
-        .filter((e) => e.getClientRects().length)
-        .map((e) => ({
-          name: e.textContent,
-          height: e.getBoundingClientRect().height,
-        })),
+        .filter(
+          (e) => e.getClientRects().length && !e.closest("details:not([open])"),
+        )
+        .map((e) => {
+          // A wrapping label is the touch target for a native checkbox.
+          const target = e.matches('input[type="checkbox"],input[type="radio"]')
+            ? (e.closest("label") ?? e)
+            : e;
+          return {
+            name: target.textContent,
+            height: target.getBoundingClientRect().height,
+          };
+        }),
     );
   for (const control of controls)
     expect(control.height, String(control.name)).toBeGreaterThanOrEqual(48);
