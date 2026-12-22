@@ -11,6 +11,8 @@ export class SessionExpired extends Error {
   }
 }
 const flights = new Map<string, Promise<void>>();
+type SyncLease = { id: string; expires: number; browserLocked?: boolean };
+
 async function principal(store: LocalStore, signal?: AbortSignal) {
   const response = await fetch("/api/auth/principal", {
     cache: "no-store",
@@ -22,30 +24,42 @@ async function principal(store: LocalStore, signal?: AbortSignal) {
   if (data.principal.ownerId !== store.ownerId) throw new SessionChanged();
   return data.principal;
 }
-async function lease(store: LocalStore, id: string) {
+async function lease(store: LocalStore, id: string, browserLocked: boolean) {
   return store.db.transaction("rw", store.db.metadata, async () => {
-    const current = (await store.db.metadata.get("syncLease"))?.value as
-      { id: string; expires: number } | undefined;
-    if (current && current.expires > Date.now() && current.id !== id)
+    const current = (await store.db.metadata.get("syncLease"))
+      ?.value as SyncLease | undefined;
+    const now = Date.now();
+    // Holding the browser lock proves that an earlier browser-locked tab
+    // no longer owns it. Older tabs and insecure origins still use the TTL.
+    if (
+      current &&
+      current.expires > now &&
+      current.id !== id &&
+      !(browserLocked && current.browserLocked)
+    )
       return false;
     await store.db.metadata.put({
       key: "syncLease",
-      value: { id, expires: Date.now() + 30000 },
+      value: { id, expires: now + 30000, browserLocked },
     });
     return true;
   });
 }
-async function run(store: LocalStore, signal?: AbortSignal) {
+async function run(
+  store: LocalStore,
+  browserLocked: boolean,
+  signal?: AbortSignal,
+) {
+  signal?.throwIfAborted();
   const id = uuid();
-  if (!(await lease(store, id))) return;
-  let renewing = false;
-  const renewal = setInterval(() => {
-    if (!renewing) {
-      renewing = true;
-      void lease(store, id).finally(() => {
-        renewing = false;
+  if (!(await lease(store, id, browserLocked))) return;
+  let renewal: Promise<void> | undefined;
+  const timer = setInterval(() => {
+    renewal ??= lease(store, id, browserLocked)
+      .catch(() => false)
+      .then(() => {
+        renewal = undefined;
       });
-    }
   }, 10000);
   try {
     await principal(store, signal);
@@ -207,19 +221,37 @@ async function run(store: LocalStore, signal?: AbortSignal) {
       if (!data.hasMore) break;
     }
   } finally {
-    clearInterval(renewal);
-    await store.recoverInflight();
-    await store.db.transaction("rw", store.db.metadata, async () => {
-      const current = (await store.db.metadata.get("syncLease"))?.value as
-        { id: string } | undefined;
-      if (current?.id === id) await store.db.metadata.delete("syncLease");
-    });
+    clearInterval(timer);
+    await renewal;
+    await store.db.transaction(
+      "rw",
+      store.db.metadata,
+      store.db.outbox,
+      async () => {
+        const current = (await store.db.metadata.get("syncLease"))
+          ?.value as SyncLease | undefined;
+        if (current?.id !== id) return;
+        await store.recoverInflight();
+        await store.db.metadata.delete("syncLease");
+      },
+    );
   }
 }
 export async function synchronize(store: LocalStore, signal?: AbortSignal) {
   const existing = flights.get(store.ownerId);
   if (existing) return existing;
-  const work = run(store, signal).finally(() => flights.delete(store.ownerId));
+  const locks = navigator.locks;
+  const work = (
+    locks
+      ? locks.request(
+          `cropcare:sync:${store.ownerId}`,
+          { ifAvailable: true },
+          async (lock) => {
+            if (lock) await run(store, true, signal);
+          },
+        )
+      : run(store, false, signal)
+  ).finally(() => flights.delete(store.ownerId));
   flights.set(store.ownerId, work);
   return work;
 }

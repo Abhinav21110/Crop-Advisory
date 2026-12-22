@@ -60,15 +60,28 @@ test("offline save, reload, close/reopen and reconnect sync exactly once", async
   await expect(reopened.locator(".timeline")).toContainText(
     "Saved without a signal",
   );
+
+  // Close the reopened tab while it owns the sync lease and is waiting for
+  // the server. Its JavaScript cleanup cannot be relied on after navigation.
+  await reopened.route("**/api/auth/principal", () => {});
+  const reconnect = reopened.waitForRequest("**/api/auth/principal");
   await context.setOffline(false);
-  await reopened
+  await reconnect;
+  await reopened.close();
+
+  const recovered = await context.newPage();
+  await recovered.goto("/account");
+  await expect(recovered.locator(".timeline")).toContainText(
+    "Saved without a signal",
+  );
+  await recovered
     .getByRole("button", { name: "Sync now", exact: true })
     .first()
     .click();
-  await expect(reopened.locator(".sync-banner > strong")).toHaveText("Synced", {
-    timeout: 20000,
+  await expect(recovered.locator(".sync-banner > strong")).toHaveText("Synced", {
+    timeout: 10000,
   });
-  const response = await reopened.request.get("/api/observations");
+  const response = await recovered.request.get("/api/observations");
   expect(
     (await response.json()).items.filter(
       (item: { note: string }) => item.note === "Saved without a signal",
