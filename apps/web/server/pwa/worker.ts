@@ -2,7 +2,7 @@ export function workerScript(version: string) {
   return String.raw`
 const VERSION = ${JSON.stringify(version)};
 const CACHE = "cropcare-shell-" + VERSION;
-const SHELL = "/account";
+const SHELLS = ["/", "/account"];
 const STATIC_PREFIX = "/_next/static/";
 const PUBLIC = new Set([
   "/offline.html",
@@ -49,14 +49,14 @@ async function cacheShell(cache, response) {
       } else throw new Error("Shell asset unavailable");
     }),
   );
-  await cache.put(SHELL, response.clone());
+  await cache.put(response.url || SHELLS[0], response.clone());
   return response;
 }
 self.addEventListener("install", (event) =>
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
-      await cacheShell(cache, await fetch(SHELL, { cache: "reload" }));
+      await Promise.all(SHELLS.map((shell) => fetch(shell, { cache: "reload" }).then((response) => cacheShell(cache, response))));
     })(),
   ),
 );
@@ -80,7 +80,7 @@ self.addEventListener("fetch", (event) => {
   // API/auth/share/media responses and signed transfer URLs never enter this cache.
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/share/"))
     return;
-  const shell = request.mode === "navigate" && url.pathname === SHELL;
+  const shell = request.mode === "navigate" && SHELLS.includes(url.pathname);
   const asset =
     url.pathname.startsWith(STATIC_PREFIX) || PUBLIC.has(url.pathname);
   if (!shell && !asset) {
@@ -93,7 +93,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
-      const key = shell ? SHELL : request;
+      const key = shell ? url.pathname : request;
       try {
         const response = await fetch(request);
         return shell
