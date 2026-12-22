@@ -1,4 +1,5 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
+import { openSyncActions } from "./sync-disclosure";
 async function ready(page: Page) {
   await page.goto("/account");
   await page
@@ -74,6 +75,7 @@ test("offline save, reload, close/reopen and reconnect sync exactly once", async
   await expect(recovered.locator(".timeline")).toContainText(
     "Saved without a signal",
   );
+  await openSyncActions(recovered);
   await recovered
     .getByRole("button", { name: "Sync now", exact: true })
     .first()
@@ -113,6 +115,7 @@ test("lost committed response retries without duplicate observations", async ({
     .click();
   await expect.poll(() => finished).toBe(true);
   await context.unroute("**/api/sync/push");
+  await openSyncActions(page);
   await page
     .getByRole("button", { name: "Sync now", exact: true })
     .first()
@@ -161,6 +164,7 @@ test("overlapping device edits offer both values and keep the chosen value", asy
       ).ok(),
     ).toBe(true);
     await context.setOffline(false);
+    await openSyncActions(page);
     await page
       .getByRole("button", { name: "Sync now", exact: true })
       .first()

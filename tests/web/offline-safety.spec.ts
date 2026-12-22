@@ -1,5 +1,6 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 
+import { openSyncActions } from "./sync-disclosure";
 async function ready(page: Page) {
   await page.goto("/account");
   await page
@@ -75,6 +76,8 @@ test("two tabs reconnect one queued observation exactly once", async ({
   });
   await queueObservation(page, context, "Two tab single write");
   await context.setOffline(false);
+  await openSyncActions(page);
+  await openSyncActions(second);
   await Promise.all([
     page.getByRole("button", { name: "Sync now", exact: true }).first().click(),
     second
@@ -111,6 +114,7 @@ test("offline new field and observation sync in parent order", async ({
     .getByRole("button", { name: "Save observation", exact: true })
     .click();
   await context.setOffline(false);
+  await openSyncActions(page);
   await page
     .getByRole("button", { name: "Sync now", exact: true })
     .first()
@@ -152,6 +156,7 @@ test("expired session pauses sync and keeps the saved observation on reload", as
   // Clear cookies before reconnect so a queued mutation cannot race the expiry.
   await context.clearCookies();
   await context.setOffline(false);
+  await openSyncActions(page);
   await page
     .getByRole("button", { name: "Sync now", exact: true })
     .first()

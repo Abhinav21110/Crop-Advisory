@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
+import { openSyncActions } from "./sync-disclosure";
 const headers = { Origin: "http://127.0.0.1:3000" };
 async function guest(page: Page) {
   await page.goto("/account");
@@ -67,6 +68,7 @@ test("daily workflow: offline visit, concern, check-up, resolution and closed hi
     "Offline visit retained",
   );
   await context.setOffline(false);
+  await openSyncActions(page);
   await page
     .getByRole("button", { name: "Sync now", exact: true })
     .first()
@@ -107,6 +109,7 @@ test("daily workflow: offline visit, concern, check-up, resolution and closed hi
     "Fresh leaves look greener",
   );
   await context.setOffline(false);
+  await openSyncActions(page);
   await page
     .getByRole("button", { name: "Sync now", exact: true })
     .first()
@@ -179,7 +182,11 @@ test("home guest can set a season, track a concern and schedule a follow-up", as
   await expect(page.locator(".season-workflow")).toContainText("Wheat");
   await expect(page.locator(".season-workflow")).toContainText("2026-11-01");
 
-  await page.locator(".daily-create summary").click();
+  await page.getByLabel("What did you notice?", { exact: true }).fill("Yellow leaves on lower plants");
+  await page.getByRole("button", { name: "Save observation", exact: true }).click();
+  const visit = page.locator(".timeline li").filter({ hasText: "Yellow leaves on lower plants" });
+  await expect(visit).toBeVisible();
+  await visit.locator("summary").click();
   await page.getByLabel("Concern from this visit", { exact: true }).fill("Yellow lower leaves");
   await page.getByRole("button", { name: "Save and link concern", exact: true }).click();
   await expect(page.locator(".concern-timeline")).toContainText("Yellow lower leaves");
@@ -229,6 +236,7 @@ test("photo-only offline save retains pixels after reload and retries an interru
     route.abort("failed"),
   );
   await context.setOffline(false);
+  await openSyncActions(page);
   await page
     .getByRole("button", { name: "Sync now", exact: true })
     .first()

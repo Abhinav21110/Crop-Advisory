@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+import { openSyncActions } from "./sync-disclosure";
 async function ready(page: Page) {
   await page.goto("/account");
   await page

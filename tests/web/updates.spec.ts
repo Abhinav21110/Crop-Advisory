@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { createServer } from "node:http";
 import { workerScript } from "../../apps/web/server/pwa/worker";
 
+import { openSyncActions } from "./sync-disclosure";
 test("waiting app update protects pending records and preserves them after activation", async ({
   browser,
 }, info) => {
@@ -117,6 +118,7 @@ test("waiting app update protects pending records and preserves them after activ
     await expect(update).toBeVisible({ timeout: 20000 });
     await expect(update).toBeDisabled();
     pausePush = false;
+    await openSyncActions(page);
     await page
       .getByRole("button", { name: "Sync now", exact: true })
       .first()

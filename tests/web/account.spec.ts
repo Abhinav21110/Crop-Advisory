@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
+import { openSyncActions } from "./sync-disclosure";
 const origin = "http://127.0.0.1:3000";
 const headers = { Origin: origin };
 async function codeFor(address: string) {
@@ -81,7 +82,7 @@ test("guest field and observation persist after reload, with usable Hindi and of
   await page.getByRole("button", { name: "Switch language to Hindi" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "hi");
   await expect(
-    page.getByRole("heading", { name: "आपके खेत के रिकॉर्ड" }),
+    page.getByRole("heading", { name: "आपकी फसल देखभाल योजना" }),
   ).toBeVisible();
   expect(
     (
@@ -443,6 +444,7 @@ test("same-account email recovery resumes a retained offline queue", async ({
   );
   await context.clearCookies();
   await context.setOffline(false);
+  await openSyncActions(page);
   await page
     .getByRole("button", { name: "Sync now", exact: true })
     .first()
