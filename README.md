@@ -6,11 +6,11 @@ A mobile-first field companion for keeping crop observations, concerns and follo
 
 | Application           | Address                                                 | Available now                                                                                              |
 | --------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| New account workspace | [localhost:3000/account](http://localhost:3000/account) | Email-code accounts, guest access, explicit guest import, fields, offline notes, sync and conflict choices |
+| New account workspace | [localhost:3000/account](http://localhost:3000/account) | Accounts/guest access, crop seasons, offline note/photo visits, concerns, recurring follow-ups, sync and conflict choices |
 | New interface preview | [localhost:3000](http://localhost:3000)                 | Labeled sample dashboard, field context and concern timeline in English/Hindi                              |
 | Legacy guest app      | [localhost:8080](http://localhost:8080)                 | Field/season journal, tasks, photos, weather and a small wheat symptom checklist                           |
 
-The new workspace saves fields and observations to this device first, then syncs them to PostgreSQL. Saved notes survive offline reloads after the app shell is ready. Conflicting edits show both values for a choice. The sample dashboard remains illustrative; complete season, task and photo workflows are later increments. Existing SQLite records remain untouched unless an operator explicitly imports a backed-up workspace.
+The new workspace saves fields and observations to this device first, then syncs them to PostgreSQL. Saved notes survive offline reloads after the app shell is ready. Conflicting edits show both values for a choice. The sample dashboard remains illustrative; use `/account` for real fields, seasons, photo visits, concerns and follow-ups. Existing SQLite records remain untouched unless an operator explicitly imports a backed-up workspace.
 
 ## Run locally
 
@@ -30,12 +30,25 @@ Ctrl+C stops the web process; `npm run infra:down` stops containers without dele
 ### Try the new account workflow
 
 1. Open **Account and records** from the sample preview’s **More** screen, or visit `/account`.
-2. Choose **Continue as guest**, add a field, write an observation and save it. Reload to confirm the note is still there.
+2. Choose **Continue as guest**, add a field and start its crop season. Write a note or choose a photo, save the observation and reload.
 3. Open **Your account → Sign in to keep your records**. Enter an email address, then read its six-digit code in Mailpit on the host computer.
 4. Sign in and review the guest record count. Choose **Import guest records** explicitly; signing in alone never moves the guest records.
 5. Sign out and request a fresh code in another browser to return to the same account. Codes expire after ten minutes, work once, allow at most five wrong attempts, and have a one-minute resend cooldown. Recipient and global request budgets also apply.
 
 Guest access depends on the browser’s HTTP-only cookie. Clearing browser data can remove that access; import records into an account first. Saved records and observation drafts stay in the current owner’s IndexedDB partition. Press **Save observation** and check its status before leaving; an unsaved field-name edit is protected by a navigation warning, rather than automatically saved. English/Hindi switches translate interface copy; farmer-written names and notes remain exactly as entered.
+
+### Daily field workflow
+
+1. Add a field; optionally save a location label, confirmed coordinates and its time zone. Each field can have one active crop season. Record a sowing date and override the growth stage with what you see.
+2. Use **Add observation** to save a note, a photo, or both. After the first online visit prepares the app shell, saves and reloads work offline. A selected image is stored only when you save; unsaved forms warn before leaving.
+3. From a saved visit, choose **Track a concern from this visit**. The visit and concern stay linked. Record status changes, treatment you performed and check-ups in one chronological case history. Treatment records contain your own entries, never generated pesticide or dose advice.
+4. Under **Today’s follow-ups**, plan a dated visit. Choose an optional concern and repeat interval. **Done → Better/Same/Worse → Save check-up** completes a concern visit in three taps, excluding typing. A normal one-time task completes with **Done**. A check-up can add a linked journal note.
+5. Use **Tomorrow** or **Reschedule** to move a follow-up, or cancel it while keeping previous visits. Recurring completion creates one next occurrence after sync, anchored to the previous due date and protected against duplicate retries. Stop repeating when completing the final visit, or cancel the remaining occurrence.
+6. Resolve concerns and complete/cancel their work before closing a season. Add optional reflection/yield at closure. Closed seasons remain readable and reject changes on the server; start another season to record the next crop. Archive/restore a field without deleting its history.
+
+**Today** includes pending follow-ups across active fields, with field names and dates. The journal and concern list follow the selected field and season. Local saves preserve every queued concern transition; sync orders parent records, visits, completion, season closure and a next season without stranding earlier work. Photos must finish syncing before season closure.
+
+Growth timing currently shows **calendar days since the farmer’s sowing date**, plus the farmer’s stage override. It does not infer an agronomic growth stage from an unsourced calendar. Reviewed crop-stage calendars remain a content requirement before such estimates can be enabled.
 
 ### Architecture
 
@@ -61,7 +74,7 @@ flowchart LR
 
 Core records have UUIDs, owner IDs, versions, timestamps and deletion tombstones. Repositories validate every parent reference, serialize owner mutations, reject stale versions and protect closed seasons. Database constraints also enforce matching owners/fields and one active season per field. Raw SQL in migrations is authoritative for partial indexes and deferrable ownership constraints; review those invariants when adding migrations.
 
-The media API accepts JPEG, PNG and WebP up to 8 MiB and 40 megapixels. It validates decoded content, resizes to a 1600px long edge and re-encodes without EXIF. Short-lived signed S3 writes stay behind an owner-checked same-origin proxy, so another tailnet device does not need direct storage access. Originals are private, and retrieval responses are not cached. The complete photo-capture workflow is a later UI increment.
+The media API accepts JPEG, PNG and WebP up to 8 MiB and 40 megapixels. It validates decoded content, resizes to a 1600px long edge and re-encodes without EXIF. Short-lived signed S3 writes stay behind an owner-checked same-origin proxy, so another tailnet device does not need direct storage access. Originals are private, and retrieval responses are not cached. The photo picker supports gallery selection and a native camera hint. Before storing, the browser re-encodes images to a 1920px long edge and at most 5 MiB; source files are bounded at 25 MiB and decoded images at 40 megapixels. The server independently validates and sanitizes uploads. A note and its image/outbox are saved atomically on the device. Upload allocation and retries survive reload; retries transfer the whole bounded file, rather than byte-range chunks.
 
 | New API                                                                           | Purpose                                           |
 | --------------------------------------------------------------------------------- | ------------------------------------------------- |
@@ -74,7 +87,7 @@ The media API accepts JPEG, PNG and WebP up to 8 MiB and 40 megapixels. It valid
 | `PUT /api/media/:id/upload`, `POST /api/media/:id/finalize`                       | Transfer and validate image content               |
 | `GET /api/media/:id`                                                              | Owner-checked ready image                         |
 
-Create payloads reject submitted owner/version/timestamp fields. Updates use `{ "expectedVersion": 1, "changes": { ... } }`; deletion requires `expectedVersion`. All browser mutations check the request origin. Season/task/concern CRUD is available at the API level; their complete farmer workflows are not presented as finished UI.
+Create payloads reject submitted owner/version/timestamp fields. Updates use `{ "expectedVersion": 1, "changes": { ... } }`; deletion requires `expectedVersion`. All browser mutations check the request origin.
 
 ### Offline saves and sync
 
@@ -86,7 +99,7 @@ Create payloads reject submitted owner/version/timestamp fields. Updates use `{ 
 
 Record/outbox writes are one IndexedDB transaction. Attempted operations keep immutable IDs and payloads; server receipts are committed with the mutation. PostgreSQL triggers include direct API/import changes in an owner-ordered feed. Opaque cursors bind owner, epoch and sequence; expired cursors rebootstrap without discarding pending work. Conflicts retain both snapshots and the resolution history locally. Cross-tab leases reduce duplicate sends; receipts make retries safe.
 
-The service worker caches only the generic account shell, public assets and fonts. It excludes API, authentication, share and private media responses. Updates wait for an explicit action and are blocked while changes or edits remain pending; they do not delete IndexedDB. Sync requires the page to be open; it is not an operating-system background service. Local media blobs and retry support are foundations for the later photo UI.
+The service worker caches only the generic account shell, public assets and fonts. It excludes API, authentication, share and private media responses. Updates wait for an explicit action and are blocked while changes or edits remain pending; they do not delete IndexedDB. Sync requires the page to be open; it is not an operating-system background service. Local photo blobs remain in the owner’s IndexedDB partition, so a saved photo is visible offline even while upload retries. A fresh browser retrieves synced private images after signing in; they are not added to the service-worker cache.
 
 For a stable offline test, stop the dev server, run `npm run build:web`, then `npm run start:web`, and visit `http://localhost:3000/account`. Development hot reload assets can change during edits; use the production build for offline acceptance testing.
 
@@ -121,15 +134,23 @@ npx playwright install chromium
 npm run test:e2e:web
 ```
 
-The new tests exercise real PostgreSQL, SMTP/Mailpit and S3-compatible storage. Browser checks cover 320/390px phones, tablet and desktop, both interface languages, accessibility, local persistence, offline close/reopen, parent-first sync, lost responses, two tabs, conflicts, session expiry, account isolation, import and recovery into the same cached account. The `/api/health` liveness response is separate from infrastructure readiness.
+The new tests exercise real PostgreSQL, SMTP/Mailpit and S3-compatible storage. Daily workflow checks include an offline visit linked to a concern, check-up and resolution, read-only closed history, field separation, archive/restore, recurring dates, rescheduling, photo-only recovery and a lost upload with a fresh-browser photo check. Browser checks cover 320/390px phones, tablet and desktop, both interface languages, accessibility, local persistence, offline close/reopen, parent-first sync, lost responses, two tabs, conflicts, session expiry, account isolation, import and recovery into the same cached account. The `/api/health` liveness response is separate from infrastructure readiness.
 
-Verified locally on 22 December 2026: **64 new production browser tests, 52 legacy browser tests, 25 database/storage/authentication integration tests, 34 unit tests and 26 Python tests passed**. The browser suite runs at 320, 390, 768 and 1440px. IndexedDB unit tests also cover atomic failure, immutable retries, retained blobs, schema upgrades and conflict resolution. Twelve redundant viewport runs of media/recovery/worker-lifecycle cases are intentionally skipped. A real worker-version transition also verifies that updates wait for pending records and retain data after activation. Strict type checks and builds pass; the legacy lint retains nine existing Fast Refresh warnings.
+Verified locally on 22 December 2026: **74 new production browser tests, 52 legacy browser tests, 28 database/storage/authentication integration tests, 47 unit tests and 26 Python tests passed**. The browser suite runs at 320, 390, 768 and 1440px. IndexedDB unit tests also cover atomic failure, immutable retries, retained blobs, schema upgrades and conflict resolution. Fourteen redundant viewport runs of photo/media/recovery/worker-lifecycle cases are intentionally skipped. A real worker-version transition also verifies that updates wait for pending records and retain data after activation. Strict type checks and builds pass; the legacy lint retains nine existing Fast Refresh warnings.
 
 Automated browser emulation does not establish physical phone, outdoor or farmer usability. Fluent Hindi review and farmer trials remain outstanding. This is a local development milestone; production delivery, trusted HTTPS and proxy-level abuse controls remain release work. The clean dependency install reports 12 advisories (five moderate, seven high); dependency remediation remains outstanding. No deployment is configured by these changes.
 
 ### Interface
 
 The [Osler reference by strangehelix for UI8](https://dribbble.com/shots/23822889-osler-Web-UI-AI-Telehealth-Telemedicine-Website) informs the pale surfaces, forest green, lime, rounded controls and self-hosted Nunito. Noto Sans Devanagari supports Hindi. Font/icon licenses are included; no proprietary medical artwork or claims are copied.
+
+| Daily follow-ups on desktop | Mobile concern history |
+| --- | --- |
+| ![Daily field workflow with synthetic sample records](docs/screenshots/daily-desktop.jpg) | ![Mobile concern timeline and check-up history](docs/screenshots/daily-concern-mobile.jpg) |
+
+[Mobile photo journal](docs/screenshots/daily-photo-mobile.jpg) · [Hindi daily workspace](docs/screenshots/daily-hindi-mobile.jpg). Reproduce with `node scripts/capture-daily.mjs` against the production-mode local server.
+
+Earlier milestone captures:
 
 | Server-backed desktop workspace                                                                           | Mobile field selection                                                                                    |
 | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |

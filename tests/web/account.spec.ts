@@ -148,6 +148,10 @@ test("email code, explicit guest import and fresh-browser isolation", async ({
   await expect(page.locator(".timeline")).toContainText(
     "Guest visit to retain",
   );
+  // Account switching protects guest records until their queued changes sync.
+  await expect(page.locator(".sync-banner > strong")).toHaveText("Synced", {
+    timeout: 20_000,
+  });
   const address = `farmer-${randomUUID()}@example.test`;
   await page
     .getByRole("button", { name: "Sign in to keep your records", exact: true })
