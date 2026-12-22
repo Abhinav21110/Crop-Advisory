@@ -44,3 +44,10 @@ export const taskSchema = recordBaseSchema.extend({
 export type Field = z.infer<typeof fieldSchema>;
 export type Observation = z.infer<typeof observationSchema>;
 export type Task = z.infer<typeof taskSchema>;
+
+export {
+  createSchemas,
+  patchSchemas,
+  mutationVersion,
+  type OwnedTable,
+} from "./owned";

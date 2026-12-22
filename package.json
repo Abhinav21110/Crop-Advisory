@@ -31,7 +31,10 @@
     "infra:check": "node scripts/check-infra.mjs",
     "db:migrate": "prisma migrate deploy",
     "test:e2e:web": "playwright test --config playwright.web.config.ts",
-    "dev:tailnet:web": "cross-env CROPCARE_WEB_PORT=3000 node scripts/tailnet-local.mjs"
+    "dev:tailnet:web": "cross-env CROPCARE_WEB_PORT=3000 node scripts/tailnet-local.mjs",
+    "db:seed": "node --env-file=.env --import tsx prisma/seed.ts",
+    "test:integration": "node --env-file=.env node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts",
+    "import:legacy": "node --env-file=.env --import tsx scripts/import-legacy.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

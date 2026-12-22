@@ -7,9 +7,272 @@ datasource db {
   provider = "postgresql"
 }
 
+model User {
+  id             String                @id @default(uuid()) @db.Uuid
+  email          String?               @unique
+  name           String?
+  emailVerified  DateTime?             @map("email_verified")
+  isGuest        Boolean               @default(false) @map("is_guest")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+  guestOwner     GuestOwner?
+  accounts       Account[]
+  sessions       Session[]
+  fields         Field[]
+  seasons        Season[]
+  observations   Observation[]
+  concerns       Concern[]
+  tasks          Task[]
+  timeline       TimelineEntry[]
+  mediaAssets    MediaAsset[]
+  legacyReceipts LegacyImportReceipt[]
+}
+
+model Account {
+  id                String  @id @default(uuid()) @db.Uuid
+  userId            String  @map("user_id") @db.Uuid
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(uuid()) @db.Uuid
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id") @db.Uuid
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model GuestOwner {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("guest_owners")
+}
+
+model VerificationCode {
+  id         String    @id @default(uuid()) @db.Uuid
+  email      String
+  codeHash   String    @map("code_hash")
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([email, createdAt])
+  @@map("verification_codes")
+}
+
+model AuthRateLimit {
+  key         String   @id
+  windowStart DateTime @map("window_start")
+  count       Int      @default(0)
+
+  @@map("auth_rate_limits")
+}
+
+model Field {
+  id            String          @id @default(uuid()) @db.Uuid
+  ownerId       String          @map("owner_id") @db.Uuid
+  name          String          @db.VarChar(120)
+  crop          String?         @db.VarChar(100)
+  areaHectares  Decimal?        @map("area_hectares") @db.Decimal(10, 3)
+  timezone      String          @default("Asia/Kolkata")
+  locationLabel String?         @map("location_label")
+  latitude      Decimal?        @db.Decimal(9, 6)
+  longitude     Decimal?        @db.Decimal(9, 6)
+  version       Int             @default(1)
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+  deletedAt     DateTime?       @map("deleted_at")
+  owner         User            @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  seasons       Season[]
+  observations  Observation[]
+  concerns      Concern[]
+  tasks         Task[]
+  timeline      TimelineEntry[]
+
+  @@unique([ownerId, id])
+  @@index([ownerId, deletedAt, updatedAt])
+  @@map("fields")
+}
+
+model Season {
+  id           String        @id @default(uuid()) @db.Uuid
+  ownerId      String        @map("owner_id") @db.Uuid
+  fieldId      String        @map("field_id") @db.Uuid
+  crop         String        @db.VarChar(100)
+  sowingDate   DateTime?     @map("sowing_date") @db.Date
+  status       String        @default("active") @db.VarChar(16)
+  closedAt     DateTime?     @map("closed_at")
+  version      Int           @default(1)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  deletedAt    DateTime?     @map("deleted_at")
+  owner        User          @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  field        Field         @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  observations Observation[]
+  concerns     Concern[]
+  tasks        Task[]
+
+  @@unique([ownerId, id])
+  @@index([ownerId, fieldId, deletedAt])
+  @@map("seasons")
+}
+
+model Observation {
+  id         String       @id @default(uuid()) @db.Uuid
+  ownerId    String       @map("owner_id") @db.Uuid
+  fieldId    String       @map("field_id") @db.Uuid
+  seasonId   String?      @map("season_id") @db.Uuid
+  observedAt DateTime     @map("observed_at")
+  note       String?      @db.VarChar(2000)
+  version    Int          @default(1)
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+  deletedAt  DateTime?    @map("deleted_at")
+  owner      User         @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  field      Field        @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  season     Season?      @relation(fields: [seasonId], references: [id], onDelete: Restrict)
+  media      MediaAsset[]
+
+  @@unique([ownerId, id])
+  @@index([ownerId, fieldId, observedAt])
+  @@map("observations")
+}
+
+model Concern {
+  id        String          @id @default(uuid()) @db.Uuid
+  ownerId   String          @map("owner_id") @db.Uuid
+  fieldId   String          @map("field_id") @db.Uuid
+  seasonId  String?         @map("season_id") @db.Uuid
+  title     String          @db.VarChar(160)
+  status    String          @default("open") @db.VarChar(24)
+  version   Int             @default(1)
+  createdAt DateTime        @default(now()) @map("created_at")
+  updatedAt DateTime        @updatedAt @map("updated_at")
+  deletedAt DateTime?       @map("deleted_at")
+  owner     User            @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  field     Field           @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  season    Season?         @relation(fields: [seasonId], references: [id], onDelete: Restrict)
+  tasks     Task[]
+  timeline  TimelineEntry[]
+
+  @@unique([ownerId, id])
+  @@index([ownerId, fieldId, status])
+  @@map("concerns")
+}
+
+model Task {
+  id          String    @id @default(uuid()) @db.Uuid
+  ownerId     String    @map("owner_id") @db.Uuid
+  fieldId     String    @map("field_id") @db.Uuid
+  seasonId    String?   @map("season_id") @db.Uuid
+  concernId   String?   @map("concern_id") @db.Uuid
+  title       String    @db.VarChar(160)
+  dueDate     DateTime? @map("due_date") @db.Date
+  timezone    String    @default("Asia/Kolkata")
+  completedAt DateTime? @map("completed_at")
+  version     Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  owner       User      @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  field       Field     @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  season      Season?   @relation(fields: [seasonId], references: [id], onDelete: Restrict)
+  concern     Concern?  @relation(fields: [concernId], references: [id], onDelete: Restrict)
+
+  @@unique([ownerId, id])
+  @@index([ownerId, dueDate, completedAt])
+  @@map("tasks")
+}
+
+model TimelineEntry {
+  id        String    @id @default(uuid()) @db.Uuid
+  ownerId   String    @map("owner_id") @db.Uuid
+  fieldId   String    @map("field_id") @db.Uuid
+  concernId String?   @map("concern_id") @db.Uuid
+  kind      String    @db.VarChar(40)
+  payload   Json
+  version   Int       @default(1)
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  owner     User      @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  field     Field     @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  concern   Concern?  @relation(fields: [concernId], references: [id], onDelete: Restrict)
+
+  @@unique([ownerId, id])
+  @@index([ownerId, fieldId, createdAt])
+  @@map("timeline_entries")
+}
+
+model MediaAsset {
+  id            String       @id @default(uuid()) @db.Uuid
+  ownerId       String       @map("owner_id") @db.Uuid
+  observationId String?      @map("observation_id") @db.Uuid
+  storageKey    String       @unique @map("storage_key")
+  status        String       @default("pending") @db.VarChar(16)
+  expiresAt     DateTime?    @map("expires_at")
+  version       Int          @default(1)
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  contentType   String       @map("content_type") @db.VarChar(100)
+  sizeBytes     Int          @map("size_bytes")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  deletedAt     DateTime?    @map("deleted_at")
+  owner         User         @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  observation   Observation? @relation(fields: [observationId], references: [id], onDelete: Restrict)
+
+  @@unique([ownerId, id])
+  @@index([ownerId, deletedAt])
+  @@map("media_assets")
+}
+
 model ScaffoldCheck {
   id        String   @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("scaffold_checks")
+}
+
+model LegacyImportReceipt {
+  id        String   @id @db.Uuid
+  ownerId   String   @map("owner_id") @db.Uuid
+  namespace String
+  recordKey String   @map("record_key")
+  payload   Json
+  createdAt DateTime @default(now()) @map("created_at")
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+
+  @@unique([ownerId, namespace, recordKey])
+  @@map("legacy_import_receipts")
 }
