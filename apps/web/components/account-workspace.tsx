@@ -88,6 +88,7 @@ export default function AccountWorkspace() {
   const [fields, setFields] = useState<Field[]>([]);
   const [fieldId, setFieldId] = useState("");
   const [seasonId, setSeasonId] = useState("");
+  const [activeCrop, setActiveCrop] = useState("");
   const [concernId, setConcernId] = useState("");
   const [linkConcern, setLinkConcern] = useState(false);
   const [closedSeason, setClosedSeason] = useState(false);
@@ -342,7 +343,10 @@ export default function AccountWorkspace() {
   useEffect(() => {
     if (!store || !seasonId) return;
     const sub = liveQuery(() => store.get("season", seasonId)).subscribe(
-      (row) => setClosedSeason(row?.data.status === "closed"),
+      (row) => {
+        setClosedSeason(row?.data.status === "closed");
+        setActiveCrop(typeof row?.data.crop === "string" ? row.data.crop : "");
+      },
     );
     return () => sub.unsubscribe();
   }, [store, seasonId]);
@@ -711,6 +715,7 @@ export default function AccountWorkspace() {
           <div>
             <h1>{t.title}</h1>
             <p>{principal ? t.connectedIntro : t.intro}</p>
+            {selectedField && <p className="planner-context">{selectedField.name}{activeCrop ? ` · ${activeCrop}` : ""}</p>}
           </div>
           {principal && (
             <a className="secondary-button" href="#account-title">
@@ -772,30 +777,15 @@ export default function AccountWorkspace() {
                     : t.synced}
             </strong>
             {syncIssue && <p>{t[syncIssue]}</p>}
-            <div className="writing-actions">
-              <button
-                className="secondary-button"
-                disabled={syncing || !online}
-                onClick={() => void syncNow()}
-              >
-                {t.syncNow}
-              </button>
-              <button
-                className="secondary-button"
-                onClick={() => void exportBackup()}
-              >
-                {t.exportPending}
-              </button>
-            </div>
-            {attentionCount > 0 && <p>{t.blockedHelp}</p>}
             <details className="storage-help">
-              <summary>
-                {locale === "hi"
-                  ? "इस फ़ोन के रिकॉर्ड के बारे में"
-                  : "About records on this phone"}
-              </summary>
+              <summary>{locale === "hi" ? "सिंक और इस फ़ोन का स्टोरेज" : "Sync and device storage"}</summary>
+              <div className="writing-actions">
+                <button className="secondary-button" disabled={syncing || !online} onClick={() => void syncNow()}>{t.syncNow}</button>
+                <button className="secondary-button" onClick={() => void exportBackup()}>{t.exportPending}</button>
+              </div>
               <p>{t.storageNotice}</p>
             </details>
+            {attentionCount > 0 && <p>{t.blockedHelp}</p>}
           </section>
         )}
         {guard && (
