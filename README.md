@@ -1,6 +1,6 @@
 # CropCare
 
-A mobile-first field companion for recording crop observations, tracking concerns and planning follow-ups. The current workspace saves records on the device and syncs them to PostgreSQL.
+A mobile-first crop-care planner for keeping field visits, observations, concerns and follow-ups together. The main page opens your field workspace; `/preview` is an optional sample walkthrough. Guest records are stored on the device and sync to PostgreSQL when online.
 
 ## Run locally
 
@@ -11,19 +11,18 @@ npm ci
 npm run dev:new
 ```
 
-Open [localhost:3000](http://localhost:3000) for the sample dashboard or [localhost:3000/account](http://localhost:3000/account) for the workspace.
+Open [localhost:3000](http://localhost:3000) for the planner or [localhost:3000/preview](http://localhost:3000/preview) for the sample walkthrough.
 
 The runner prepares local configuration, starts infrastructure and applies migrations. Mailpit captures sign-in codes at [localhost:58025](http://localhost:58025). Stop the web process with Ctrl+C and use `npm run infra:down` to stop containers while retaining volumes.
 
 ## Field workflow
 
-1. Choose **Continue as guest**, add a field and start a crop season.
-2. Save a note or photo with **Add observation**. Once the app shell is ready, observations can be saved and reopened offline.
-3. Track a concern from a saved visit, then record status changes and check-ups.
-4. Schedule follow-ups, reschedule them or complete a check-up. Recurring work creates the next occurrence after sync.
-5. Sign in with an email code to keep records in an account. Import guest records explicitly from **Your account**.
+1. Start a guest workspace, add a field and start a crop season. Guest records belong to this browser and can be lost if its data is cleared.
+2. Record visits with notes or photos; queued changes can be saved and reopened offline, then synced when online.
+3. Track a concern from a visit, update its status, and schedule or complete follow-ups.
+4. Add confirmed field coordinates for a three-day forecast. Use the wheat symptom checklist to record a possible match or uncertainty.
 
-Guest access depends on the browser cookie. Clearing browser data can remove access to guest records. Wait for **Synced** before switching accounts. Pending records can be exported for safekeeping.
+Email sign-in and account import depend on configured mail delivery; local Mailpit captures development sign-in codes. Wait for **Synced** before switching accounts. Pending records can be exported for safekeeping.
 
 ## Weather and wheat checklist
 
