@@ -139,9 +139,14 @@ export async function listRecords(
 export async function getRecord(table: Table, ownerId: string, id: string) {
   return owned(prisma, table, ownerId, id);
 }
-export async function createRecord(table: Table, ownerId: string, input: Data) {
+export async function createRecord(
+  table: Table,
+  ownerId: string,
+  input: Data,
+  transaction?: Transaction,
+) {
   const parsed = createSchemas[table].parse(input) as Data;
-  return prisma.$transaction(async (tx) => {
+  const mutate = async (tx: Transaction) => {
     await lockOwner(tx, ownerId);
     await links(tx, table, ownerId, parsed);
     const { mediaId, ...safe } = dates(table, parsed);
@@ -166,7 +171,8 @@ export async function createRecord(table: Table, ownerId: string, input: Data) {
         data: { observationId: record.id, version: { increment: 1 } },
       });
     return record;
-  });
+  };
+  return transaction ? mutate(transaction) : prisma.$transaction(mutate);
 }
 export async function updateRecord(
   table: Table,
@@ -174,10 +180,11 @@ export async function updateRecord(
   id: string,
   expectedVersion: number,
   input: Data,
+  transaction?: Transaction,
 ) {
   mutationVersion.parse(expectedVersion);
   const parsed = patchSchemas[table].parse(input) as Data;
-  return prisma.$transaction(async (tx) => {
+  const mutate = async (tx: Transaction) => {
     await lockOwner(tx, ownerId);
     const current = await owned(tx, table, ownerId, id);
     if (current.version !== expectedVersion) throw new VersionConflict();
@@ -207,16 +214,18 @@ export async function updateRecord(
     });
     if (!result.count) throw new VersionConflict();
     return owned(tx, table, ownerId, id);
-  });
+  };
+  return transaction ? mutate(transaction) : prisma.$transaction(mutate);
 }
 export async function deleteRecord(
   table: Table,
   ownerId: string,
   id: string,
   expectedVersion: number,
+  transaction?: Transaction,
 ) {
   mutationVersion.parse(expectedVersion);
-  return prisma.$transaction(async (tx) => {
+  const mutate = async (tx: Transaction) => {
     await lockOwner(tx, ownerId);
     const current = await owned(tx, table, ownerId, id);
     if (current.version !== expectedVersion) throw new VersionConflict();
@@ -243,5 +252,6 @@ export async function deleteRecord(
     });
     if (!result.count) throw new VersionConflict();
     return { id, deletedAt, version: expectedVersion + 1 };
-  });
+  };
+  return transaction ? mutate(transaction) : prisma.$transaction(mutate);
 }

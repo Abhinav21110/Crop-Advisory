@@ -26,6 +26,44 @@ model User {
   timeline       TimelineEntry[]
   mediaAssets    MediaAsset[]
   legacyReceipts LegacyImportReceipt[]
+  syncState      SyncState?
+  syncChanges    SyncChange[]
+  syncReceipts   SyncReceipt[]
+}
+
+model SyncState {
+  ownerId  String @id @map("owner_id") @db.Uuid
+  sequence BigInt @default(0)
+  epoch    String @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner    User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@map("sync_state")
+}
+
+model SyncChange {
+  ownerId   String   @map("owner_id") @db.Uuid
+  sequence  BigInt
+  entity    String   @db.VarChar(32)
+  recordId  String   @map("record_id") @db.Uuid
+  record    Json
+  createdAt DateTime @default(now()) @map("created_at")
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@id([ownerId, sequence])
+  @@index([ownerId, entity, recordId])
+  @@map("sync_changes")
+}
+
+model SyncReceipt {
+  ownerId     String   @map("owner_id") @db.Uuid
+  operationId String   @map("operation_id") @db.Uuid
+  fingerprint String   @db.VarChar(64)
+  result      Json
+  createdAt   DateTime @default(now()) @map("created_at")
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@id([ownerId, operationId])
+  @@map("sync_receipts")
 }
 
 model Account {

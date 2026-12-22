@@ -10,6 +10,7 @@ export async function POST(
   try {
     assertMutationRequest(request);
     const { ownerId } = await requireOwner();
+    if(request.headers.has("x-cropcare-owner")&&request.headers.get("x-cropcare-owner")!==ownerId)throw new Error("owner_changed");
     const asset = await finalizeMedia(ownerId, (await context.params).id);
     return NextResponse.json(
       { id: asset.id, url: `/api/media/${asset.id}` },

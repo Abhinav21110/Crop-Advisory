@@ -10,6 +10,7 @@ export async function PUT(
   try {
     assertMutationRequest(request);
     const { ownerId } = await requireOwner();
+    if(request.headers.has("x-cropcare-owner")&&request.headers.get("x-cropcare-owner")!==ownerId)throw new Error("owner_changed");
     await uploadMedia(ownerId, (await context.params).id, request);
     return NextResponse.json({ ok: true }, { headers: privateHeaders });
   } catch (error) {

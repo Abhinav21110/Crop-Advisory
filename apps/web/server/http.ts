@@ -20,6 +20,7 @@ export function failure(error: unknown) {
               : message === "expired_upload"
                 ? 410
                 : [
+                      "owner_changed",
                       "version_conflict",
                       "closed_season",
                       "unfinished_work",
@@ -34,7 +35,7 @@ export function failure(error: unknown) {
         status === 400
           ? "invalid_request"
           : status === 409
-            ? "record_conflict"
+            ? message === "owner_changed" ? "owner_changed" : "record_conflict"
             : message,
     },
     { status, headers: privateHeaders },
