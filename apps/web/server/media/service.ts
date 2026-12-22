@@ -179,6 +179,11 @@ export async function finalizeMedia(ownerId: string, id: string) {
       if (bytes.length !== asset.sizeBytes) throw new Error("invalid_media");
       const sanitized = await validateImage(bytes, asset.contentType);
       await putPrivate(asset.storageKey, sanitized, "image/jpeg");
+      if (asset.observationId)
+        await tx.observation.update({
+          where: { id: asset.observationId },
+          data: { photoPending: false, version: { increment: 1 } },
+        });
       return tx.mediaAsset.update({
         where: { id },
         data: {

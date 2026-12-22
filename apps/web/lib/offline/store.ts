@@ -115,7 +115,13 @@ export class LocalStore {
           )
           .sort((a, b) => a.createdAt - b.createdAt);
         const last = queued.at(-1);
-        if (last && kind !== "delete" && last.action !== "delete")
+        const eventful =
+          (entity === "season" && changes.status === "closed") ||
+          (entity === "concern" &&
+            ("status" in changes || "treatmentNote" in changes)) ||
+          (entity === "task" &&
+            ("completedAt" in changes || "dueDate" in changes));
+        if (last && !eventful && kind !== "delete" && last.action !== "delete")
           await this.db.outbox.put({
             ...last,
             changes: { ...last.changes, ...changes },
@@ -161,8 +167,8 @@ export class LocalStore {
     const rank: Record<string, number> = {
       field: 0,
       season: 1,
-      observation: 2,
-      concern: 3,
+      concern: 2,
+      observation: 3,
       task: 4,
     };
     return all
@@ -171,9 +177,18 @@ export class LocalStore {
           op.status === "pending" &&
           !blocked.has(op.entity + ":" + op.recordId),
       )
-      .sort(
-        (a, b) => rank[a.entity] - rank[b.entity] || a.createdAt - b.createdAt,
-      );
+      .sort((a, b) => {
+        // Closing a season must follow all visits and work completed while offline.
+        const aRank =
+          a.entity === "season" && a.changes.status === "closed"
+            ? 9
+            : rank[a.entity];
+        const bRank =
+          b.entity === "season" && b.changes.status === "closed"
+            ? 9
+            : rank[b.entity];
+        return aRank - bRank || a.createdAt - b.createdAt;
+      });
   }
   async markInflight(operationId: string) {
     const op = await this.db.outbox.get(operationId);
@@ -430,6 +445,38 @@ export class LocalStore {
           else if (keys.length)
             await this.save(entity, recordId, changes, "update");
         }
+      },
+    );
+  }
+  async saveObservationWithPhoto(input: {
+    id: string;
+    fieldId: string;
+    seasonId?: string;
+    concernId?: string;
+    note?: string;
+    observedAt?: string;
+    media?: Omit<LocalMedia, "ownerId" | "createdAt" | "observationId">;
+  }) {
+    const note = input.note?.trim() ?? "";
+    if (!note && !input.media) throw new Error("observation_content_required");
+    return this.db.transaction(
+      "rw",
+      this.db.records,
+      this.db.outbox,
+      this.db.metadata,
+      this.db.media,
+      async () => {
+        const record = await this.save("observation", input.id, {
+          fieldId: input.fieldId,
+          seasonId: input.seasonId,
+          concernId: input.concernId,
+          ...(note ? { note } : {}),
+          observedAt: input.observedAt ?? new Date().toISOString(),
+          ...(input.media ? { photoPending: true } : {}),
+        });
+        if (input.media)
+          await this.putMedia({ ...input.media, observationId: input.id });
+        return record;
       },
     );
   }

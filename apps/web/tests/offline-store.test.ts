@@ -86,52 +86,44 @@ describe("owner-scoped offline store", () => {
     const owner = `upgrade-${crypto.randomUUID()}`;
     const name = `cropcare-local-${encodeURIComponent(owner)}`;
     const old = new Dexie(name);
-    old
-      .version(1)
-      .stores({
-        records: "[entity+id],ownerId,[ownerId+syncState]",
-        outbox: "operationId,ownerId,[ownerId+status],recordId",
-        media: "[ownerId+id],createdAt",
-        conflicts: "[ownerId+recordId]",
-        metadata: "key",
-      });
+    old.version(1).stores({
+      records: "[entity+id],ownerId,[ownerId+syncState]",
+      outbox: "operationId,ownerId,[ownerId+status],recordId",
+      media: "[ownerId+id],createdAt",
+      conflicts: "[ownerId+recordId]",
+      metadata: "key",
+    });
     await old.open();
-    await old
-      .table("records")
-      .put({
-        entity: "field",
-        id: "f",
-        ownerId: owner,
-        data: { name: "pending" },
-        syncState: "pending",
-        serverVersion: 0,
-        localRevision: 1,
-        updatedAt: Date.now(),
-      });
-    await old
-      .table("outbox")
-      .put({
-        operationId: "op",
-        entity: "field",
-        recordId: "f",
-        ownerId: owner,
-        action: "create",
-        baseVersion: null,
-        changes: { name: "pending" },
-        revision: 1,
-        createdAt: Date.now(),
-        status: "pending",
-      });
-    await old
-      .table("media")
-      .put({
-        id: "m",
-        ownerId: owner,
-        blob: new Blob(["bytes"]),
-        mimeType: "text/plain",
-        fileName: "m.txt",
-        createdAt: Date.now(),
-      });
+    await old.table("records").put({
+      entity: "field",
+      id: "f",
+      ownerId: owner,
+      data: { name: "pending" },
+      syncState: "pending",
+      serverVersion: 0,
+      localRevision: 1,
+      updatedAt: Date.now(),
+    });
+    await old.table("outbox").put({
+      operationId: "op",
+      entity: "field",
+      recordId: "f",
+      ownerId: owner,
+      action: "create",
+      baseVersion: null,
+      changes: { name: "pending" },
+      revision: 1,
+      createdAt: Date.now(),
+      status: "pending",
+    });
+    await old.table("media").put({
+      id: "m",
+      ownerId: owner,
+      blob: new Blob(["bytes"]),
+      mimeType: "text/plain",
+      fileName: "m.txt",
+      createdAt: Date.now(),
+    });
     expect(await old.table("records").count()).toBe(1);
     expect(await old.table("outbox").count()).toBe(1);
     expect(await old.table("media").count()).toBe(1);
@@ -243,5 +235,46 @@ describe("owner-scoped offline store", () => {
     expect((await store.pending())[0].baseVersion).toBe(2);
     expect((await store.db.conflicts.toArray())[0].resolvedAt).toBeTruthy();
     await store.db.delete();
+  });
+  it("atomically saves photo-only observations and rolls back both media and outbox", async () => {
+    const s = fresh("photo-atomic");
+    await expect(
+      s.saveObservationWithPhoto({ id: "empty", fieldId: "f" }),
+    ).rejects.toThrow("observation_content_required");
+    const record = await s.saveObservationWithPhoto({
+      id: "photo",
+      fieldId: "f",
+      media: {
+        id: "m",
+        blob: new Blob(["pixels"]),
+        mimeType: "image/jpeg",
+        fileName: "observation.jpg",
+      },
+    });
+    expect(record.data.photoPending).toBe(true);
+    expect((await s.getMedia("m"))?.observationId).toBe("photo");
+    const original = s.putMedia.bind(s);
+    s.putMedia = async () => {
+      throw new Error("media write failed");
+    };
+    await expect(
+      s.saveObservationWithPhoto({
+        id: "failed",
+        fieldId: "f",
+        note: "leaf spots",
+        media: {
+          id: "bad",
+          blob: new Blob(["x"]),
+          mimeType: "image/jpeg",
+          fileName: "x.jpg",
+        },
+      }),
+    ).rejects.toThrow("media write failed");
+    expect(await s.get("observation", "failed")).toBeUndefined();
+    expect((await s.pending()).some((op) => op.recordId === "failed")).toBe(
+      false,
+    );
+    s.putMedia = original;
+    await s.db.delete();
   });
 });
