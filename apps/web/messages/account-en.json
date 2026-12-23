@@ -1,6 +1,6 @@
 {
   "title": "Your crop-care plan",
-  "intro": "Start with a field, then keep track of its crop, season and daily work.",
+  "intro": "Record field visits, check the forecast and plan when to return.",
   "back": "Back to sample preview",
   "language": "Switch language to Hindi",
   "other": "हिन्दी",
@@ -90,5 +90,10 @@
   "updateReady": "An app update is ready",
   "updateHelp": "Sync pending records and save or cancel edits before updating. Updating keeps device records.",
   "applyUpdate": "Update app",
-  "installApp": "Install CropCare"
+  "installApp": "Install CropCare",
+  "guestHelp": "Guest records stay in this browser. Sign in to keep them in an account.",
+  "sample": "Explore sample",
+  "signInEmail": "Sign in with email",
+  "firstConnection": "Connect to the internet once to start. Your saved records work offline.",
+  "newField": "Name your first field"
 }

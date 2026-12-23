@@ -3,9 +3,25 @@ import { useEffect, useState } from "react";
 import { liveQuery } from "dexie";
 import { v4 as uuid } from "uuid";
 import type { LocalStore, LocalRecord } from "../lib/offline";
+import {
+  agenda,
+  dateInZone,
+  fieldTimeZone,
+  dueFilters,
+  type DueFilter,
+} from "../lib/daily/agenda";
+import styles from "./agenda.module.css";
+
 const copy = {
   en: {
-    today: "Today’s follow-ups",
+    today: "Follow-ups",
+    all: "All dates",
+    filter: "Due date",
+    scope: "Show follow-ups for",
+    allFields: "All fields",
+    selected: "Selected field",
+    noMatches: "No follow-ups match these filters.",
+    clear: "Show all follow-ups",
     empty: "No follow-ups yet. Add a date to remember your next field visit.",
     add: "Plan a follow-up",
     title: "Follow-up title",
@@ -45,7 +61,14 @@ const copy = {
     field: "Field",
   },
   hi: {
-    today: "आज के दोबारा जाँच के काम",
+    today: "दोबारा जाँच के काम",
+    all: "सभी तारीखें",
+    filter: "काम की तारीख",
+    scope: "किस खेत के काम दिखाएँ",
+    allFields: "सभी खेत",
+    selected: "चुना हुआ खेत",
+    noMatches: "इन फ़िल्टर के अनुसार कोई काम नहीं है।",
+    clear: "सभी काम दिखाएँ",
     empty: "अभी कोई काम नहीं है। अगले खेत दौरे को याद रखने के लिए तारीख जोड़ें।",
     add: "दोबारा जाँच की योजना",
     title: "काम का नाम",
@@ -84,20 +107,6 @@ const copy = {
     field: "खेत",
   },
 };
-function dateInZone(timezone: string, offset = 0) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const part = (name: string) => parts.find((p) => p.type === name)?.value;
-  const date = new Date(
-    `${part("year")}-${part("month")}-${part("day")}T12:00:00Z`,
-  );
-  date.setUTCDate(date.getUTCDate() + offset);
-  return date.toISOString().slice(0, 10);
-}
 export default function TodayWorkflow({
   store,
   fieldId,
@@ -115,6 +124,9 @@ export default function TodayWorkflow({
 }) {
   const t = copy[locale];
   const [records, setRecords] = useState<LocalRecord[]>([]);
+  const [filter, setFilter] = useState<DueFilter>("all");
+  const [selectedOnly, setSelectedOnly] = useState(false);
+  const [now, setNow] = useState(() => new Date());
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -122,6 +134,17 @@ export default function TodayWorkflow({
   const [editing, setEditing] = useState("");
   const [newDate, setNewDate] = useState("");
   const [completing, setCompleting] = useState("");
+  useEffect(() => {
+    if (editing || completing) return;
+    const tick = () => setNow(new Date());
+    void Promise.resolve().then(tick);
+    const timer = window.setInterval(tick, 60000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [editing, completing]);
   const [outcome, setOutcome] = useState("");
   const [note, setNote] = useState("");
   const [stop, setStop] = useState(false);
@@ -148,18 +171,17 @@ export default function TodayWorkflow({
       (r.data.seasonId ?? "") === (seasonId ?? "") &&
       r.data.status !== "resolved",
   );
-  const tasks = active
-    .filter(
-      (r) =>
-        r.entity === "task" &&
-        !r.data.completedAt &&
-        !fields.find((f) => f.id === r.data.fieldId)?.data.archived,
-    )
-    .sort((a, b) =>
-      String(a.data.dueDate ?? "9999").localeCompare(
-        String(b.data.dueDate ?? "9999"),
-      ),
-    );
+  const { items, counts, fieldCount } = agenda(
+    active,
+    selectedOnly ? fieldId : "",
+    filter,
+    now,
+  );
+  const filtered = selectedOnly || filter !== "all";
+  function resetFilters() {
+    setFilter("all");
+    setSelectedOnly(false);
+  }
   const finished = active.filter(
     (r) =>
       r.entity === "task" &&
@@ -199,30 +221,70 @@ export default function TodayWorkflow({
           {error}
         </p>
       )}
-      {!tasks.length && <p className="empty-records">{t.empty}</p>}
+      {(counts.all > 0 || filtered) && (
+        <div className={`account-form ${styles.filters}`}>
+          <label>
+            {t.filter}
+            <select
+              disabled={busy || !!editing || !!completing}
+              value={filter}
+              onChange={(e) => setFilter(e.target.value as DueFilter)}
+            >
+              {dueFilters.map((value) => (
+                <option key={value} value={value}>
+                  {t[value]} ({counts[value]})
+                </option>
+              ))}
+            </select>
+          </label>
+          {((fieldCount > 1 && field && !field.data.archived) ||
+            selectedOnly) && (
+            <label>
+              {t.scope}
+              <select
+                disabled={busy || !!editing || !!completing}
+                value={selectedOnly ? "selected" : "all"}
+                onChange={(e) => setSelectedOnly(e.target.value === "selected")}
+              >
+                <option value="all">{t.allFields}</option>
+                <option value="selected">
+                  {t.selected} · {String(field?.data.name ?? "")}
+                </option>
+              </select>
+            </label>
+          )}
+        </div>
+      )}
+      {!items.length && (
+        <div className="empty-records" role="status">
+          {filtered ? t.noMatches : t.empty}
+        </div>
+      )}
+      {filtered && (
+        <button
+          disabled={busy || !!editing || !!completing}
+          type="button"
+          className="text-button"
+          onClick={resetFilters}
+        >
+          {t.clear}
+        </button>
+      )}
       <ul className="daily-list">
-        {tasks.map((task) => {
-          const zone = String(task.data.timezone ?? "Asia/Kolkata");
-          const today = dateInZone(zone);
+        {items.map(({ task, field: taskField, zone, today, status }) => {
           const disabled =
-            busy || ["conflict", "blocked"].includes(task.syncState);
+            busy ||
+            (!!editing && editing !== task.id) ||
+            (!!completing && completing !== task.id) ||
+            ["conflict", "blocked"].includes(task.syncState);
           return (
             <li key={task.id} className="daily-task">
               <div className="section-heading">
                 <h3>{String(task.data.title)}</h3>
-                <span className="status-label">
-                  {!task.data.dueDate || String(task.data.dueDate) > today
-                    ? t.upcoming
-                    : String(task.data.dueDate) === today
-                      ? t.dueToday
-                      : t.overdue}
-                </span>
+                <span className="status-label">{t[status]}</span>
               </div>
               <p>
-                {String(
-                  fields.find((f) => f.id === task.data.fieldId)?.data.name ??
-                    t.field,
-                )}{" "}
+                {String(taskField.data.name ?? t.field)}{" "}
                 {task.data.dueDate ? `· ${String(task.data.dueDate)}` : ""}
               </p>
               <p className="section-note">
@@ -297,6 +359,7 @@ export default function TodayWorkflow({
                         setCompleting("");
                         setOutcome("");
                         setNote("");
+                        setStop(false);
                       }}
                     >
                       {t.back}
@@ -336,7 +399,7 @@ export default function TodayWorkflow({
                   </div>
                 </form>
               ) : (
-                <div className="writing-actions">
+                <div className={`writing-actions ${styles.actions}`}>
                   <button
                     className="primary-button"
                     disabled={disabled}
@@ -403,10 +466,11 @@ export default function TodayWorkflow({
                   ...(concern ? { concernId: concern } : {}),
                   title: title.trim(),
                   dueDate: due,
-                  timezone: String(field?.data.timezone ?? "Asia/Kolkata"),
+                  timezone: fieldTimeZone(field?.data.timezone),
                   ...(repeat ? { recurrenceDays: Number(repeat) } : {}),
                 })
                 .then(() => {
+                  setFilter("all");
                   setTitle("");
                   setDue("");
                   setRepeat("");

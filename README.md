@@ -1,6 +1,10 @@
 # CropCare
 
-CropCare is a field journal for recording visits, observations, concerns and follow-ups. Start on the workspace at `/`; `/preview` is a separate sample walkthrough. The workspace supports English and Hindi.
+CropCare is a field journal for recording visits, observations, concerns and follow-ups in English and Hindi. Start a workspace at `/` or explore the separate sample at `/preview`.
+
+![CropCare workspace showing follow-ups and a wheat season](docs/screenshots/notebook-workspace.png)
+
+[Phone view](docs/screenshots/notebook-mobile.png) · [Hindi workspace](docs/screenshots/notebook-hindi.png) · [Design plan and browser checks](docs/FIELD_NOTEBOOK.md)
 
 ## Start locally
 
@@ -19,7 +23,9 @@ Start as a guest or sign in by email. Add a field and crop season, record a visi
 
 Records are saved in browser storage and can be reopened offline after the workspace has loaded once. Changes sync when the connection returns; if a record changed in two places, review the conflict and choose which version to keep. Browser data can be removed when site data is cleared, and pending changes have not reached the server yet. Export pending records from the account panel before switching accounts or clearing browser data. Photos and sync require connectivity.
 
-The field location uses confirmed coordinates and time zone for a three-day Open-Meteo forecast. A cached forecast can be shown when a request fails. The offline wheat leaf checklist reports possible matches or **Unsure**; review it before adding it to an observation. It is not a diagnosis or treatment recommendation.
+Filter follow-ups by due date and field. Search journal notes, narrow them by entry type or date, and download matching entries as CSV. The CSV contains text records only. Keep the file private.
+
+Enter coordinates manually or grant location permission to fill a draft. Review the coordinates before saving. The field location uses confirmed coordinates and time zone for a three-day Open-Meteo forecast. A cached forecast can be shown when a request fails. The offline wheat leaf checklist reports possible matches or **Unsure**; review it before adding it to an observation. It is not a diagnosis or treatment recommendation.
 
 ## Project map
 

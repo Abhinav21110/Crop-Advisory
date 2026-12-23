@@ -1,0 +1,92 @@
+.panel {
+  margin-top: 1.5rem;
+}
+.panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.notice {
+  color: #42614e;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+.form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-block: 1rem;
+  align-items: end;
+}
+.form label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  min-width: 0;
+}
+.form input,
+.form select {
+  min-width: 0;
+  width: 100%;
+  min-height: 3rem;
+  border: 1px solid #87978b;
+  border-radius: 0.65rem;
+  background: #fffef8;
+  color: #203d30;
+  padding: 0.5rem;
+  font: inherit;
+  font-size: 1rem;
+}
+.form button {
+  justify-self: start;
+}
+.tasks {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.tasks li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid #b5c3ae;
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+}
+.tasks span {
+  display: grid;
+  gap: 0.2rem;
+  overflow-wrap: anywhere;
+}
+.tasks small {
+  color: #42614e;
+}
+.tasks button {
+  min-height: 3rem;
+  min-width: 3rem;
+  color: #203d30;
+  background: #f0f5dd;
+  border: 1px solid #87978b;
+  padding: 0.5rem 0.75rem;
+  border-radius: 2rem;
+  cursor: pointer;
+}
+.form :is(input, select, button):focus-visible,
+.tasks button:focus-visible {
+  outline: 2px solid #386744;
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.landscape {
+  height: clamp(5rem, 9vw, 8rem);
+  margin-bottom: 1rem;
+  border-radius: 0.9rem;
+  background: #a9ba82 url("/field-landscape.svg") center 58% / cover no-repeat;
+}

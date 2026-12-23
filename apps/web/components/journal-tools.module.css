@@ -1,0 +1,87 @@
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+  margin-block: 1.25rem 0.75rem;
+}
+.controls label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.controls input,
+.controls select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  border: 1px solid #87978b;
+  border-radius: 0.65rem;
+  padding: 0.5rem 0.65rem;
+  color: #203d30;
+  background: #fffef8;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.searchInput {
+  position: relative;
+  display: block;
+}
+.searchInput svg {
+  position: absolute;
+  left: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #42614e;
+  pointer-events: none;
+}
+.searchInput input {
+  padding-left: 2rem;
+}
+.actions,
+.actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.actions {
+  justify-content: space-between;
+  margin-block: 0.75rem 1rem;
+  color: #42614e;
+  font-size: 0.875rem;
+}
+.actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid #87978b;
+  border-radius: 2rem;
+  background: #f0f5dd;
+  color: #203d30;
+  padding: 0.45rem 0.8rem;
+  min-height: 3rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.actions button:hover:not(:disabled) {
+  background: #dcebb0;
+}
+.actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.controls :is(input, select):focus-visible,
+.actions button:focus-visible {
+  outline: 2px solid #386744;
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .search {
+    grid-column: 1 / -1;
+  }
+}

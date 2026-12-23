@@ -21,6 +21,7 @@ import ConcernWorkflow from "./concern-workflow";
 import TodayWorkflow from "./today-workflow";
 import { FieldWeather } from "./field-weather";
 import SymptomChecklist from "./symptom-checklist";
+import JournalTools from "./journal-tools";
 import ObservationInput from "./observation-input";
 import ObservationPhoto from "./observation-photo";
 import VisitConcern from "./visit-concern";
@@ -28,7 +29,14 @@ import { displayObservationNote } from "../lib/daily/notes";
 import { useWorkspaceLocale } from "../lib/use-workspace-locale";
 import { v4 as newRecordId } from "uuid";
 import {
+  ArrowRight,
+  BookOpen,
+  CalendarCheck,
   Check,
+  CircleUserRound,
+  Leaf,
+  MapPinned,
+  NotebookPen,
   Languages,
   LogOut,
   Plus,
@@ -88,10 +96,23 @@ export default function AccountWorkspace() {
   const [fields, setFields] = useState<Field[]>([]);
   const [fieldId, setFieldId] = useState("");
   const [seasonId, setSeasonId] = useState("");
-  const [activeCrop, setActiveCrop] = useState("");
+  const [seasonRecord, setSeasonRecord] = useState<LocalRecord>();
+  const selectedSeason =
+    principal &&
+    seasonRecord?.ownerId === principal.ownerId &&
+    seasonId &&
+    seasonRecord?.id === seasonId &&
+    seasonRecord.data.fieldId === fieldId &&
+    !seasonRecord.deleted
+      ? seasonRecord
+      : undefined;
+  const activeCrop =
+    typeof selectedSeason?.data.crop === "string"
+      ? selectedSeason.data.crop
+      : "";
   const [concernId, setConcernId] = useState("");
   const [linkConcern, setLinkConcern] = useState(false);
-  const [closedSeason, setClosedSeason] = useState(false);
+  const closedSeason = selectedSeason?.data.status === "closed";
   const [photoDirty, setPhotoDirty] = useState(false);
   const [seasonDirty, setSeasonDirty] = useState(false);
   const [concernDirty, setConcernDirty] = useState(false);
@@ -342,13 +363,16 @@ export default function AccountWorkspace() {
   }, [store]);
   useEffect(() => {
     if (!store || !seasonId) return;
+    let live = true;
     const sub = liveQuery(() => store.get("season", seasonId)).subscribe(
       (row) => {
-        setClosedSeason(row?.data.status === "closed");
-        setActiveCrop(typeof row?.data.crop === "string" ? row.data.crop : "");
+        if (live && storeRef.current === store) setSeasonRecord(row);
       },
     );
-    return () => sub.unsubscribe();
+    return () => {
+      live = false;
+      sub.unsubscribe();
+    };
   }, [store, seasonId]);
   useEffect(() => {
     if (!store || !fieldId) return;
@@ -479,7 +503,7 @@ export default function AccountWorkspace() {
         setSeasonId("");
         setConcernId("");
         setLinkConcern(false);
-        setClosedSeason(false);
+        setSeasonRecord(undefined);
         setMessage("saved");
         setExported(false);
         setLeaveConfirmed(false);
@@ -521,22 +545,29 @@ export default function AccountWorkspace() {
     principal.guestRecords
   );
   const accessPanel = (
-    <section className="panel account-access" aria-labelledby="account-title">
-      <div className="section-heading">
-        <h2 id="account-title" tabIndex={-1}>
-          {t.account}
-        </h2>
-        {principal && (
-          <span className="status-label">
-            {principal.kind === "guest"
-              ? t.guestLabel
-              : verified
-                ? t.signedIn
-                : t.cachedOwner}
-          </span>
-        )}
-      </div>
-      {!online && <p className="section-note">{t.connectAccounts}</p>}
+    <section
+      className={principal ? "panel account-access" : "account-entry"}
+      aria-labelledby="account-title"
+    >
+      {principal && (
+        <div className="section-heading">
+          <h2 id="account-title" tabIndex={-1}>
+            {t.account}
+          </h2>
+          {principal && (
+            <span className="status-label">
+              {principal.kind === "guest"
+                ? t.guestLabel
+                : verified
+                  ? t.signedIn
+                  : t.cachedOwner}
+            </span>
+          )}
+        </div>
+      )}
+      {principal && !online && (
+        <p className="section-note">{t.connectAccounts}</p>
+      )}
       {principal?.kind === "user" && verified ? (
         <>
           <p>{principal.email}</p>
@@ -586,35 +617,102 @@ export default function AccountWorkspace() {
         <>
           {!principal && (
             <div className="guest-onboarding">
-              <h2>{locale === "hi" ? "अपने खेत की योजना शुरू करें" : "Start your field plan"}</h2>
-              <p className="section-note">{locale === "hi" ? "बिना साइन-इन के खेत, फसल और रोज़ की जानकारी दर्ज करें। रिकॉर्ड इसी ब्राउज़र में रहते हैं।" : "Add your field, crop and daily notes without signing in. Your records stay in this browser."}</p>
-              <button
-                className="primary-button guest-start"
-                disabled={busy || !online}
-                onClick={() => void perform(async () => {
-                  await api("/api/auth/guest", {});
-                  localStorage.removeItem("cropcare.locked");
-                  await refresh();
-                })}
-              >
-                {busy ? t.working : (locale === "hi" ? "बिना साइन-इन शुरू करें" : "Continue as guest")}
-              </button>
-              {!online && <p className="section-note">{locale === "hi" ? "पहली बार शुरू करने के लिए इंटरनेट कनेक्शन चाहिए।" : "Connect to the internet once to start. Your saved records work offline."}</p>}
+              <h1 id="account-title">
+                {locale === "en" ? (
+                  <>
+                    Your <span>crop-care</span> plan
+                  </>
+                ) : (
+                  t.title
+                )}
+              </h1>
+              <p className="entry-intro">{t.intro}</p>
+              <div className="entry-actions">
+                <button
+                  className="primary-button guest-start"
+                  disabled={busy || !online}
+                  onClick={() =>
+                    void perform(async () => {
+                      await api("/api/auth/guest", {});
+                      localStorage.removeItem("cropcare.locked");
+                      await refresh();
+                    })
+                  }
+                >
+                  {busy ? t.working : t.guest}
+                  <ArrowRight size={20} aria-hidden="true" />
+                </button>
+                <Link href="/preview" className="secondary-button">
+                  <BookOpen size={19} aria-hidden="true" /> {t.sample}
+                </Link>
+              </div>
+              <p className="entry-privacy">
+                {online ? t.guestHelp : t.firstConnection}
+              </p>
               <details className="optional-signin">
-                <summary>{locale === "hi" ? "ईमेल से साइन-इन करें (वैकल्पिक)" : "Sign in with email (optional)"}</summary>
-                <form className="account-form" onSubmit={sent ? verifyCode : requestCode}>
+                <summary>{t.signInEmail}</summary>
+                <form
+                  className="account-form"
+                  onSubmit={sent ? verifyCode : requestCode}
+                >
                   <label htmlFor="email">{t.email}</label>
-                  <input id="email" type="email" autoComplete="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} required disabled={busy || sent} />
-                  {sent && <><p role="status">{t.sent}</p><label htmlFor="code">{t.code}</label><input id="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} value={code} onChange={(event) => setCode(event.target.value)} required /></>}
+                  <input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    maxLength={254}
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    required
+                    disabled={busy || sent}
+                  />
+                  {sent && (
+                    <>
+                      <p role="status">{t.sent}</p>
+                      <label htmlFor="code">{t.code}</label>
+                      <input
+                        id="code"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        pattern="[0-9]{6}"
+                        minLength={6}
+                        maxLength={6}
+                        value={code}
+                        onChange={(event) => setCode(event.target.value)}
+                        required
+                      />
+                    </>
+                  )}
                   <div className="writing-actions">
-                    <button className="secondary-button" disabled={busy || !online}>{busy ? t.working : sent ? t.verify : t.send}</button>
-                    {sent && <button type="button" className="secondary-button" disabled={busy} onClick={() => { setSent(false); setCode(""); }}>{t.cancel}</button>}
+                    <button
+                      className="secondary-button"
+                      disabled={busy || !online}
+                    >
+                      {busy ? t.working : sent ? t.verify : t.send}
+                    </button>
+                    {sent && (
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        disabled={busy}
+                        onClick={() => {
+                          setSent(false);
+                          setCode("");
+                        }}
+                      >
+                        {t.cancel}
+                      </button>
+                    )}
                   </div>
                 </form>
-                <p className="section-note">{t.mail} {sent && t.codeHelp}</p>
+                <p className="section-note">
+                  {t.mail} {sent && t.codeHelp}
+                </p>
               </details>
             </div>
           )}
+          {!principal && <div className="entry-landscape" aria-hidden="true" />}
           {principal?.kind === "guest" && (
             <p className="section-note">{t.guestNotice}</p>
           )}
@@ -711,18 +809,26 @@ export default function AccountWorkspace() {
         </button>
       </header>
       <main id="account-main" className="account-main" tabIndex={-1}>
-        <div className="page-heading">
-          <div>
-            <h1>{t.title}</h1>
-            <p>{principal ? t.connectedIntro : t.intro}</p>
-            {selectedField && <p className="planner-context">{selectedField.name}{activeCrop ? ` · ${activeCrop}` : ""}</p>}
-          </div>
-          {principal && (
+        {principal && (
+          <div className="page-heading workspace-heading">
+            <div>
+              <h1>{t.title}</h1>
+              {selectedField && (
+                <p className="planner-context">
+                  <MapPinned size={19} aria-hidden="true" />{" "}
+                  <span>
+                    {selectedField.name}
+                    {activeCrop ? " · " + activeCrop : ""}
+                  </span>
+                </p>
+              )}
+            </div>
             <a className="secondary-button" href="#account-title">
+              <CircleUserRound size={19} aria-hidden="true" />
               {t.account}
             </a>
-          )}
-        </div>
+          </div>
+        )}
         {!online && (
           <p className="notice-banner" role="status">
             {t.offline}
@@ -751,18 +857,26 @@ export default function AccountWorkspace() {
             className="workspace-nav"
             aria-label={locale === "hi" ? "खेत के काम" : "Field workflow"}
           >
-            <a href="#today-title">{locale === "hi" ? "आज" : "Today"}</a>
+            <a href="#today-title">
+              <CalendarCheck size={19} aria-hidden="true" />
+              {locale === "hi" ? "आज" : "Today"}
+            </a>
             {selectedField && (
               <>
                 <a href="#journal-title">
+                  <NotebookPen size={19} aria-hidden="true" />
                   {canWriteVisit ? t.addObservation : t.journal}
                 </a>
                 <a href="#concerns-title">
+                  <Leaf size={19} aria-hidden="true" />
                   {locale === "hi" ? "समस्याएँ" : "Concerns"}
                 </a>
               </>
             )}
-            <a href="#fields-title">{t.fields}</a>
+            <a href="#fields-title">
+              <Sprout size={19} aria-hidden="true" />
+              {t.fields}
+            </a>
           </nav>
         )}
         {store && (
@@ -778,10 +892,25 @@ export default function AccountWorkspace() {
             </strong>
             {syncIssue && <p>{t[syncIssue]}</p>}
             <details className="storage-help">
-              <summary>{locale === "hi" ? "सिंक और इस फ़ोन का स्टोरेज" : "Sync and device storage"}</summary>
+              <summary>
+                {locale === "hi"
+                  ? "सिंक और इस फ़ोन का स्टोरेज"
+                  : "Sync and device storage"}
+              </summary>
               <div className="writing-actions">
-                <button className="secondary-button" disabled={syncing || !online} onClick={() => void syncNow()}>{t.syncNow}</button>
-                <button className="secondary-button" onClick={() => void exportBackup()}>{t.exportPending}</button>
+                <button
+                  className="secondary-button"
+                  disabled={syncing || !online}
+                  onClick={() => void syncNow()}
+                >
+                  {t.syncNow}
+                </button>
+                <button
+                  className="secondary-button"
+                  onClick={() => void exportBackup()}
+                >
+                  {t.exportPending}
+                </button>
               </div>
               <p>{t.storageNotice}</p>
             </details>
@@ -832,309 +961,331 @@ export default function AccountWorkspace() {
           <>
             {(!principal || importPending) && accessPanel}
             {principal && (
-              <div className="records-layout">
-                {store && fields.length > 0 && (
-                  <TodayWorkflow
-                    key={"today:" + store.ownerId + fieldId + seasonId}
-                    store={store}
-                    fieldId={fieldId}
-                    seasonId={seasonId || undefined}
-                    locale={locale}
-                    onSaved={() => {
-                      setMessage("saved");
-                      void syncNow();
-                    }}
-                    onDirty={setTaskDirty}
-                  />
-                )}
-                <section className="panel" aria-labelledby="fields-title">
-                  <h2 id="fields-title" tabIndex={-1}>
-                    {t.fields}
-                  </h2>
-                  <p className="section-note">{t.notice}</p>
-                  {fields.length === 0 && (
-                    <p className="empty-records">{t.empty}</p>
-                  )}
-                  <details className="field-create" open={fields.length === 0}>
-                    <summary>{fields.length ? t.anotherField : t.add}</summary>
-                    <form className="account-form" onSubmit={addField}>
-                      <label htmlFor="field-name">{t.fieldName}</label>
-                      <input
-                        id="field-name"
-                        value={fieldName}
-                        maxLength={120}
-                        onChange={(event) => setFieldName(event.target.value)}
-                        required
-                      />
-                      <button
-                        className="primary-button"
-                        disabled={
-                          busy ||
-                          !fieldName.trim() ||
-                          !!note.trim() ||
-                          editing ||
-                          workflowDirty
-                        }
-                      >
-                        <Plus size={19} aria-hidden="true" />
-                        {t.add}
-                      </button>
-                    </form>
-                  </details>
-                  {fields.length > 0 && (
-                    <div className="account-form">
-                      <label htmlFor="field-select">{t.select}</label>
-                      <select
-                        id="field-select"
-                        value={fieldId}
-                        onChange={(event) => {
-                          setFieldId(event.target.value);
-                          setSeasonId("");
-                          setClosedSeason(false);
-                          setConcernId("");
-                          setLinkConcern(false);
-                          setNote("");
-                          setMessage("");
-                        }}
-                        disabled={
-                          busy || !!note.trim() || editing || workflowDirty
-                        }
-                      >
-                        {fields.map((field) => (
-                          <option key={field.id} value={field.id}>
-                            {field.name}
-                            {field.archived
-                              ? locale === "hi"
-                                ? " · संग्रहित"
-                                : " · Archived"
-                              : ""}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                  {fieldId && (
-                    <>
-                      <button
-                        className="secondary-button field-edit-button"
-                        disabled={
-                          busy ||
-                          fields.find((field) => field.id === fieldId)
-                            ?.syncState === "conflict" ||
-                          fields.find((field) => field.id === fieldId)
-                            ?.syncState === "blocked"
-                        }
-                        onClick={() => {
-                          setEditing(true);
-                          setEditedName(
-                            fields.find((field) => field.id === fieldId)
-                              ?.name ?? "",
-                          );
-                        }}
-                      >
-                        {t.editField}
-                      </button>
-                      {editing && (
-                        <form
-                          className="account-form"
-                          onSubmit={(event) => void saveFieldName(event)}
-                        >
-                          <label htmlFor="edited-field-name">
-                            {t.newFieldName}
-                          </label>
-                          <input
-                            id="edited-field-name"
-                            value={editedName}
-                            maxLength={120}
-                            required
-                            onChange={(event) =>
-                              setEditedName(event.target.value)
-                            }
-                          />
-                          <button
-                            className="primary-button"
-                            disabled={!editedName.trim()}
-                          >
-                            {t.saveFieldName}
-                          </button>
-                          <button
-                            className="secondary-button"
-                            type="button"
-                            onClick={() => setEditing(false)}
-                          >
-                            {t.cancel}
-                          </button>
-                        </form>
-                      )}
-                    </>
-                  )}
-                </section>
-                {store && fieldId && (
-                  <SeasonWorkflow
-                    key={"season:" + store.ownerId + fieldId}
-                    store={store}
-                    fieldId={fieldId}
-                    locale={locale}
-                    onSaved={() => {
-                      setMessage("saved");
-                      void syncNow();
-                    }}
-                    onDirty={setSeasonDirty}
-                    onSeasonChange={setSeasonId}
-                    hasUnsavedWork={
-                      !!note.trim() ||
-                      photoDirty ||
-                      concernDirty ||
-                      taskDirty ||
-                      visitDirty ||
-                      editing
-                    }
-                  />
-                )}
-                {store && selectedField && !selectedField.archived && (
-                  <FieldWeather
-                    key={store.ownerId + ":" + selectedField.id}
-                    field={selectedField.record}
-                    language={locale}
-                    ownerId={store.ownerId}
-                  />
-                )}
-                <section
-                  className="panel journal-panel"
-                  aria-labelledby="journal-title"
-                >
-                  <h2 id="journal-title" tabIndex={-1}>
-                    {t.journal}
-                  </h2>
-                  {fieldId ? (
-                    <>
-                      <p className="section-note">
-                        {fields.find((field) => field.id === fieldId)?.name}
-                      </p>
-                      {concernId && !closedSeason && (
-                        <label className="pending-confirmation">
-                          <input
-                            type="checkbox"
-                            checked={linkConcern}
-                            onChange={(e) => setLinkConcern(e.target.checked)}
-                          />
-                          {locale === "hi"
-                            ? "इस दौरे को चुनी गई समस्या से जोड़ें"
-                            : "Link this visit to the selected concern"}
-                        </label>
-                      )}
-                      {store && canWriteVisit ? (
-                        <ObservationInput
-                          key={store.ownerId + fieldId + seasonId}
-                          ownerId={store.ownerId}
-                          fieldId={fieldId}
-                          seasonId={seasonId || undefined}
-                          concernId={
-                            linkConcern ? concernId || undefined : undefined
-                          }
-                          locale={locale}
-                          note={note}
-                          onNoteChange={writeNote}
-                          onDirty={setPhotoDirty}
-                          onSaved={() => {
-                            setMessage("saved");
-                            setExported(false);
-                            void syncNow();
-                          }}
-                        />
-                      ) : (
-                        <p className="notice-banner">
-                          {locale === "hi"
-                            ? "यह इतिहास केवल पढ़ने के लिए है। नया दौरा दर्ज करने के लिए चालू खेत और मौसम चुनें।"
-                            : "This history is read only. Choose an active field and season to record a new visit."}
-                        </p>
-                      )}
-                      <SymptomChecklist
-                        key={
-                          "symptoms:" +
-                          principal.ownerId +
-                          ":" +
-                          fieldId +
-                          ":" +
-                          seasonId
-                        }
+              <div
+                className={
+                  fields.length
+                    ? "records-layout"
+                    : "records-layout first-field"
+                }
+              >
+                {fields.length > 0 && (
+                  <div className="work-column">
+                    {store && fields.length > 0 && (
+                      <TodayWorkflow
+                        key={"today:" + store.ownerId + fieldId + seasonId}
+                        store={store}
+                        fieldId={fieldId}
+                        seasonId={seasonId || undefined}
                         locale={locale}
-                        onUseNote={addSymptomNote}
-                        canUseNote={canWriteVisit}
+                        onSaved={() => {
+                          setMessage("saved");
+                          void syncNow();
+                        }}
+                        onDirty={setTaskDirty}
                       />
-                      {visibleObservations.length === 0 ? (
-                        <p className="empty-records">{t.noVisits}</p>
-                      ) : (
-                        <ol className="timeline">
-                          {visibleObservations.map((observation) => (
-                            <li key={observation.id}>
-                              <time dateTime={observation.observedAt}>
-                                {new Date(
-                                  observation.observedAt,
-                                ).toLocaleString(
-                                  locale === "hi" ? "hi-IN" : "en-IN",
-                                )}
-                              </time>
-                              {observation.note && (
-                                <p>
-                                  {displayObservationNote(
-                                    observation.note,
-                                    locale,
+                    )}
+                    <section
+                      className="panel journal-panel"
+                      aria-labelledby="journal-title"
+                    >
+                      <h2 id="journal-title" tabIndex={-1}>
+                        {t.journal}
+                      </h2>
+                      {fieldId ? (
+                        <>
+                          <p className="section-note">
+                            {fields.find((field) => field.id === fieldId)?.name}
+                          </p>
+                          {concernId && !closedSeason && (
+                            <label className="pending-confirmation">
+                              <input
+                                type="checkbox"
+                                checked={linkConcern}
+                                onChange={(e) =>
+                                  setLinkConcern(e.target.checked)
+                                }
+                              />
+                              {locale === "hi"
+                                ? "इस दौरे को चुनी गई समस्या से जोड़ें"
+                                : "Link this visit to the selected concern"}
+                            </label>
+                          )}
+                          {store && canWriteVisit ? (
+                            <ObservationInput
+                              key={store.ownerId + fieldId + seasonId}
+                              ownerId={store.ownerId}
+                              fieldId={fieldId}
+                              seasonId={seasonId || undefined}
+                              concernId={
+                                linkConcern ? concernId || undefined : undefined
+                              }
+                              locale={locale}
+                              note={note}
+                              onNoteChange={writeNote}
+                              onDirty={setPhotoDirty}
+                              onSaved={() => {
+                                setMessage("saved");
+                                setExported(false);
+                                void syncNow();
+                              }}
+                            />
+                          ) : (
+                            <p className="notice-banner">
+                              {locale === "hi"
+                                ? "यह इतिहास केवल पढ़ने के लिए है। नया दौरा दर्ज करने के लिए चालू खेत और मौसम चुनें।"
+                                : "This history is read only. Choose an active field and season to record a new visit."}
+                            </p>
+                          )}
+                          <SymptomChecklist
+                            key={
+                              "symptoms:" +
+                              principal.ownerId +
+                              ":" +
+                              fieldId +
+                              ":" +
+                              seasonId
+                            }
+                            locale={locale}
+                            onUseNote={addSymptomNote}
+                            canUseNote={canWriteVisit}
+                          />
+                          <JournalTools
+                            key={JSON.stringify([
+                              principal.ownerId,
+                              fieldId,
+                              seasonId,
+                            ])}
+                            observations={visibleObservations}
+                            fieldName={selectedField?.name ?? ""}
+                            crop={activeCrop}
+                            locale={locale}
+                            renderItem={(observation) => (
+                              <li key={observation.id}>
+                                <time dateTime={observation.observedAt}>
+                                  {new Date(
+                                    observation.observedAt,
+                                  ).toLocaleString(
+                                    locale === "hi" ? "hi-IN" : "en-IN",
                                   )}
-                                </p>
-                              )}
-                              {store && (
-                                <ObservationPhoto
-                                  store={store}
-                                  observationId={observation.id}
-                                  locale={locale}
-                                  onRetry={() => void syncNow()}
-                                />
-                              )}
-                              <span className="sync-state">
-                                {stateLabel(observation.syncState)}
-                              </span>
-                              {store &&
-                                !closedSeason &&
-                                !fields.find((field) => field.id === fieldId)
-                                  ?.archived && (
-                                  <VisitConcern
+                                </time>
+                                {observation.note && (
+                                  <p>
+                                    {displayObservationNote(
+                                      observation.note,
+                                      locale,
+                                    )}
+                                  </p>
+                                )}
+                                {store && (
+                                  <ObservationPhoto
                                     store={store}
                                     observationId={observation.id}
                                     locale={locale}
-                                    onDirty={trackVisitDirty}
-                                    onSaved={() => {
-                                      setMessage("saved");
-                                      void syncNow();
-                                    }}
+                                    onRetry={() => void syncNow()}
                                   />
                                 )}
-                            </li>
-                          ))}
-                        </ol>
+                                <span className="sync-state">
+                                  {stateLabel(observation.syncState)}
+                                </span>
+                                {store &&
+                                  !closedSeason &&
+                                  !fields.find((field) => field.id === fieldId)
+                                    ?.archived && (
+                                    <VisitConcern
+                                      store={store}
+                                      observationId={observation.id}
+                                      locale={locale}
+                                      onDirty={trackVisitDirty}
+                                      onSaved={() => {
+                                        setMessage("saved");
+                                        void syncNow();
+                                      }}
+                                    />
+                                  )}
+                              </li>
+                            )}
+                          />
+                        </>
+                      ) : (
+                        <p className="empty-records">{t.empty}</p>
                       )}
-                    </>
-                  ) : (
-                    <p className="empty-records">{t.empty}</p>
-                  )}
-                </section>
-                {store && fieldId && (
-                  <div id="daily-concerns">
-                    <ConcernWorkflow
-                      key={store.ownerId + fieldId + seasonId}
+                    </section>
+                    {store && fieldId && (
+                      <div id="daily-concerns">
+                        <ConcernWorkflow
+                          key={store.ownerId + fieldId + seasonId}
+                          store={store}
+                          fieldId={fieldId}
+                          seasonId={seasonId || undefined}
+                          locale={locale}
+                          onSaved={() => {
+                            setMessage("saved");
+                            void syncNow();
+                          }}
+                          onDirty={setConcernDirty}
+                          onConcernChange={setConcernId}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+                <div className="context-column">
+                  <section className="panel" aria-labelledby="fields-title">
+                    <h2 id="fields-title" tabIndex={-1}>
+                      {fields.length ? t.fields : t.newField}
+                    </h2>
+                    <p className="section-note">{t.notice}</p>
+
+                    <details
+                      className="field-create"
+                      open={fields.length === 0}
+                    >
+                      <summary hidden={!fields.length}>
+                        {fields.length ? t.anotherField : t.add}
+                      </summary>
+                      <form className="account-form" onSubmit={addField}>
+                        <label htmlFor="field-name">{t.fieldName}</label>
+                        <input
+                          id="field-name"
+                          value={fieldName}
+                          maxLength={120}
+                          onChange={(event) => setFieldName(event.target.value)}
+                          required
+                        />
+                        <button
+                          className="primary-button"
+                          disabled={
+                            busy ||
+                            !fieldName.trim() ||
+                            !!note.trim() ||
+                            editing ||
+                            workflowDirty
+                          }
+                        >
+                          <Plus size={19} aria-hidden="true" />
+                          {t.add}
+                        </button>
+                      </form>
+                    </details>
+                    {fields.length > 0 && (
+                      <div className="account-form">
+                        <label htmlFor="field-select">{t.select}</label>
+                        <select
+                          id="field-select"
+                          value={fieldId}
+                          onChange={(event) => {
+                            setFieldId(event.target.value);
+                            setSeasonId("");
+                            setSeasonRecord(undefined);
+                            setConcernId("");
+                            setLinkConcern(false);
+                            setNote("");
+                            setMessage("");
+                          }}
+                          disabled={
+                            busy || !!note.trim() || editing || workflowDirty
+                          }
+                        >
+                          {fields.map((field) => (
+                            <option key={field.id} value={field.id}>
+                              {field.name}
+                              {field.archived
+                                ? locale === "hi"
+                                  ? " · संग्रहित"
+                                  : " · Archived"
+                                : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                    {fieldId && (
+                      <>
+                        <button
+                          className="secondary-button field-edit-button"
+                          disabled={
+                            busy ||
+                            fields.find((field) => field.id === fieldId)
+                              ?.syncState === "conflict" ||
+                            fields.find((field) => field.id === fieldId)
+                              ?.syncState === "blocked"
+                          }
+                          onClick={() => {
+                            setEditing(true);
+                            setEditedName(
+                              fields.find((field) => field.id === fieldId)
+                                ?.name ?? "",
+                            );
+                          }}
+                        >
+                          {t.editField}
+                        </button>
+                        {editing && (
+                          <form
+                            className="account-form"
+                            onSubmit={(event) => void saveFieldName(event)}
+                          >
+                            <label htmlFor="edited-field-name">
+                              {t.newFieldName}
+                            </label>
+                            <input
+                              id="edited-field-name"
+                              value={editedName}
+                              maxLength={120}
+                              required
+                              onChange={(event) =>
+                                setEditedName(event.target.value)
+                              }
+                            />
+                            <button
+                              className="primary-button"
+                              disabled={!editedName.trim()}
+                            >
+                              {t.saveFieldName}
+                            </button>
+                            <button
+                              className="secondary-button"
+                              type="button"
+                              onClick={() => setEditing(false)}
+                            >
+                              {t.cancel}
+                            </button>
+                          </form>
+                        )}
+                      </>
+                    )}
+                  </section>
+                  {store && fieldId && (
+                    <SeasonWorkflow
+                      key={"season:" + store.ownerId + fieldId}
                       store={store}
                       fieldId={fieldId}
-                      seasonId={seasonId || undefined}
                       locale={locale}
                       onSaved={() => {
                         setMessage("saved");
                         void syncNow();
                       }}
-                      onDirty={setConcernDirty}
-                      onConcernChange={setConcernId}
+                      onDirty={setSeasonDirty}
+                      onSeasonChange={setSeasonId}
+                      hasUnsavedWork={
+                        !!note.trim() ||
+                        photoDirty ||
+                        concernDirty ||
+                        taskDirty ||
+                        visitDirty ||
+                        editing
+                      }
                     />
-                  </div>
-                )}
+                  )}
+                  {store && selectedField && !selectedField.archived && (
+                    <FieldWeather
+                      key={store.ownerId + ":" + selectedField.id}
+                      field={selectedField.record}
+                      language={locale}
+                      ownerId={store.ownerId}
+                    />
+                  )}
+                </div>
               </div>
             )}
             {principal && !importPending && accessPanel}
@@ -1150,10 +1301,12 @@ export default function AccountWorkspace() {
             (workflowDirty ? 1 : 0)
           }
         />
-        <footer className="preview-footer">
-          <p>{t.previewNote}</p>
-          <Link href="/preview">{locale === "hi" ? "नमूना देखें" : "Explore sample"}</Link>
-        </footer>
+        {principal && (
+          <footer className="preview-footer">
+            <p>{t.previewNote}</p>
+            <Link href="/preview">{t.sample}</Link>
+          </footer>
+        )}
       </main>
     </div>
   );

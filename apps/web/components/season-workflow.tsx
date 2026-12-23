@@ -1,11 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { validTimeZone } from "../lib/daily/agenda";
+import { LocateFixed } from "lucide-react";
 import { liveQuery } from "dexie";
 import { v4 as uuid } from "uuid";
 import type { LocalRecord, LocalStore } from "../lib/offline";
 const copy = {
   en: {
     heading: "Crop season",
+    unsaved:
+      "Save or clear your edits before changing the season or archiving this field.",
     crop: "Crop",
     sowing: "Sowing date",
     start: "Start season",
@@ -23,10 +27,20 @@ const copy = {
     reflection: "Season reflection (optional)",
     yield: "Harvest yield (kg, optional)",
     location: "Field location",
+    locate: "Use current location",
+    locating: "Finding your location…",
+    denied:
+      "Location permission was denied. Enter the coordinates manually or allow access in your browser and try again.",
+    unavailable:
+      "Could not find your location. Try again or enter the coordinates manually.",
+    review: "Check the coordinates and time zone before saving.",
+    discard: "Discard location changes",
+    pair: "Enter both latitude and longitude, or leave both blank.",
     place: "Location label",
     lat: "Latitude (optional)",
     lon: "Longitude (optional)",
     zone: "Time zone",
+    invalidZone: "Enter a valid time zone, such as Asia/Kolkata.",
     saveLocation: "Save location",
     archive: "Archive field",
     restore: "Restore field",
@@ -34,7 +48,7 @@ const copy = {
     error:
       "Could not save. Check the values and try again. Nothing was discarded.",
     locationHelp:
-      "Coordinates are optional. Enter a confirmed location; no GPS permission is needed.",
+      "Enter coordinates or use your device while in the field. Saving shares these coordinates with Open-Meteo for forecasts.",
     save: "Saved on this phone",
     closeDetails: "Finish this season",
     noSeason: "Start a season to keep this crop’s visits together.",
@@ -44,6 +58,7 @@ const copy = {
   },
   hi: {
     heading: "फसल का मौसम",
+    unsaved: "मौसम बदलने या खेत संग्रहित करने से पहले बदलाव सहेजें या हटाएँ।",
     crop: "फसल",
     sowing: "बुवाई की तारीख",
     start: "मौसम शुरू करें",
@@ -61,16 +76,26 @@ const copy = {
     reflection: "मौसम पर विचार (वैकल्पिक)",
     yield: "उपज (किग्रा, वैकल्पिक)",
     location: "खेत का स्थान",
+    locate: "मौजूदा स्थान लें",
+    locating: "आपका स्थान खोज रहे हैं…",
+    denied:
+      "स्थान की अनुमति नहीं मिली। निर्देशांक भरें या ब्राउज़र में अनुमति देकर फिर कोशिश करें।",
+    unavailable: "स्थान नहीं मिला। फिर कोशिश करें या निर्देशांक भरें।",
+    review: "सहेजने से पहले निर्देशांक और समय क्षेत्र जाँच लें।",
+    discard: "स्थान के बदलाव हटाएँ",
+    pair: "अक्षांश और देशांतर दोनों भरें या दोनों खाली छोड़ें।",
     place: "स्थान का नाम",
     lat: "अक्षांश (वैकल्पिक)",
     lon: "देशांतर (वैकल्पिक)",
     zone: "समय क्षेत्र",
+    invalidZone: "सही समय क्षेत्र भरें, जैसे Asia/Kolkata।",
     saveLocation: "स्थान सहेजें",
     archive: "खेत संग्रहित करें",
     restore: "खेत वापस लाएँ",
     archived: "खेत संग्रहित है — नया काम दर्ज करने के लिए वापस लाएँ।",
     error: "सहेज नहीं सके। जानकारी जाँचकर फिर कोशिश करें। जानकारी हटाई नहीं गई।",
-    locationHelp: "निर्देशांक वैकल्पिक हैं। पक्का स्थान दर्ज करें; GPS अनुमति ज़रूरी नहीं।",
+    locationHelp:
+      "निर्देशांक भरें या खेत में अपने डिवाइस का स्थान लें। सहेजने पर मौसम के पूर्वानुमान के लिए ये निर्देशांक Open-Meteo को भेजे जाएँगे।",
     save: "इस फ़ोन पर सहेजा",
     closeDetails: "यह मौसम पूरा करें",
     noSeason: "इस फसल के दौरे एक साथ रखने के लिए मौसम शुरू करें।",
@@ -112,6 +137,10 @@ export default function SeasonWorkflow({
   const [stageDraft, setStageDraft] = useState<string | null>(null);
   const [reflection, setReflection] = useState("");
   const [yieldKg, setYield] = useState("");
+  const [position, setPosition] = useState<
+    "locating" | "denied" | "unavailable" | "review" | ""
+  >("");
+  const locating = position === "locating";
   const [locationDraft, setLocationDraft] = useState<{
     place: string;
     lat: string;
@@ -174,7 +203,31 @@ export default function SeasonWorkflow({
     lon: field?.data.longitude == null ? "" : String(field.data.longitude),
     zone: String(field?.data.timezone ?? "Asia/Kolkata"),
   };
+  function locate() {
+    if (busy || locating || archived) return;
+    setPosition("locating");
+    try {
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+          setLocationDraft({
+            ...location,
+            lat: String(Number(coords.latitude.toFixed(5))),
+            lon: String(Number(coords.longitude.toFixed(5))),
+          });
+          setPosition("review");
+        },
+        (error) => setPosition(error.code === 1 ? "denied" : "unavailable"),
+        { timeout: 12000, maximumAge: 0, enableHighAccuracy: true },
+      );
+    } catch {
+      setPosition("unavailable");
+    }
+  }
+  const zone = location.zone.trim() || "Asia/Kolkata";
+  const invalidZone = !validTimeZone(zone);
+  const incomplete = !!location.lat !== !!location.lon;
   const dirty = !!(
+    locating ||
     crop ||
     sowing ||
     stageDraft !== null ||
@@ -230,6 +283,7 @@ export default function SeasonWorkflow({
   return (
     <section className="panel season-workflow" aria-labelledby="season-title">
       <h2 id="season-title">{t.heading}</h2>
+      {hasUnsavedWork && <p className="section-note">{t.unsaved}</p>}
       {archived && <p className="notice-banner">{t.archived}</p>}
       {seasons.length > 0 && (
         <div className="account-form">
@@ -309,7 +363,14 @@ export default function SeasonWorkflow({
                 className="account-form"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (openWork || photoWaiting || archived) return;
+                  if (
+                    locked ||
+                    openWork ||
+                    photoWaiting ||
+                    hasUnsavedWork ||
+                    stageDraft !== null
+                  )
+                    return;
                   void save("season", selected, {
                     status: "closed",
                     reflection: reflection.trim(),
@@ -343,7 +404,13 @@ export default function SeasonWorkflow({
                 />
                 <button
                   className="secondary-button"
-                  disabled={locked || openWork || photoWaiting}
+                  disabled={
+                    locked ||
+                    openWork ||
+                    photoWaiting ||
+                    hasUnsavedWork ||
+                    stageDraft !== null
+                  }
                 >
                   {t.close}
                 </button>
@@ -360,6 +427,7 @@ export default function SeasonWorkflow({
             className="account-form"
             onSubmit={(e) => {
               e.preventDefault();
+              if (busy || hasUnsavedWork || !crop.trim()) return;
               const id = uuid();
               void save("season", id, {
                 fieldId,
@@ -391,7 +459,10 @@ export default function SeasonWorkflow({
               value={sowing}
               onChange={(e) => setSowing(e.target.value)}
             />
-            <button className="primary-button" disabled={busy || !crop.trim()}>
+            <button
+              className="primary-button"
+              disabled={busy || hasUnsavedWork || !crop.trim()}
+            >
               {t.start}
             </button>
           </form>
@@ -404,16 +475,41 @@ export default function SeasonWorkflow({
           className="account-form"
           onSubmit={(e) => {
             e.preventDefault();
+            if (
+              !locationDraft ||
+              archived ||
+              locating ||
+              incomplete ||
+              invalidZone
+            )
+              return;
             void save("field", fieldId, {
               locationLabel: location.place.trim(),
               latitude: location.lat ? Number(location.lat) : null,
               longitude: location.lon ? Number(location.lon) : null,
-              timezone: location.zone || "Asia/Kolkata",
+              timezone: zone,
             }).then((ok) => {
-              if (ok) setLocationDraft(null);
+              if (ok) {
+                setPosition("");
+                setLocationDraft(null);
+              }
             });
           }}
         >
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={busy || archived || locating || !field}
+            onClick={locate}
+          >
+            <LocateFixed size={18} aria-hidden="true" />
+            {locating ? t.locating : t.locate}
+          </button>
+          {position && (
+            <p className="section-note" role="status">
+              {t[position]}
+            </p>
+          )}
           {(
             [
               ["place", t.place],
@@ -431,24 +527,60 @@ export default function SeasonWorkflow({
                 max={name === "lat" ? 90 : name === "lon" ? 180 : undefined}
                 step="any"
                 maxLength={name === "place" ? 160 : 100}
-                value={location[name]}
-                disabled={busy || archived}
-                onChange={(e) =>
-                  setLocationDraft({ ...location, [name]: e.target.value })
+                aria-invalid={name === "zone" && invalidZone}
+                aria-describedby={
+                  name === "zone" && invalidZone ? "zone-error" : undefined
                 }
+                value={location[name]}
+                disabled={busy || archived || locating}
+                onChange={(e) => {
+                  setPosition("");
+                  setLocationDraft({ ...location, [name]: e.target.value });
+                }}
               />
             </label>
           ))}
+          {invalidZone && (
+            <p id="zone-error" className="section-note">
+              {t.invalidZone}
+            </p>
+          )}
+          {incomplete && (
+            <p className="section-note" role="status">
+              {t.pair}
+            </p>
+          )}
           <button
             className="secondary-button"
-            disabled={busy || archived || !locationDraft}
+            disabled={
+              busy ||
+              archived ||
+              locating ||
+              !locationDraft ||
+              incomplete ||
+              invalidZone
+            }
           >
             {t.saveLocation}
           </button>
+          {locationDraft && (
+            <button
+              type="button"
+              className="text-button"
+              disabled={busy || locating}
+              onClick={() => {
+                setPosition("");
+                setLocationDraft(null);
+              }}
+            >
+              {t.discard}
+            </button>
+          )}
         </form>
         <button
           className="secondary-button"
-          disabled={busy || dirty}
+          style={{ marginTop: "1rem" }}
+          disabled={busy || dirty || hasUnsavedWork}
           onClick={() => void save("field", fieldId, { archived: !archived })}
         >
           {archived ? t.restore : t.archive}

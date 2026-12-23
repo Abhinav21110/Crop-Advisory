@@ -24,6 +24,8 @@ import {
 import en from "../messages/en.json";
 import hi from "../messages/hi.json";
 import { useWorkspaceLocale } from "../lib/use-workspace-locale";
+import { initialPreviewTasks, PreviewJournal, PreviewPlanner, type PreviewTask } from "./preview-notebook";
+import styles from "./preview-notebook.module.css";
 
 type Messages = typeof en;
 type View = "today" | "fields" | "concerns" | "more";
@@ -40,6 +42,7 @@ export default function CropCarePreview() {
   const [selected, setSelected] = useState(0);
   const [writing, setWriting] = useState(false);
   const [draft, setDraft] = useState("");
+  const [tasks, setTasks] = useState<PreviewTask[]>(() => initialPreviewTasks("en"));
   const heading = useRef<HTMLHeadingElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -286,6 +289,7 @@ export default function CropCarePreview() {
                 </div>
                 <div className="field-context">
                   <section className="selected-field">
+                    <div className={styles.landscape} aria-hidden="true" />
                     <span className="field-context-icon">
                       <Wheat size={33} aria-hidden="true" />
                     </span>
@@ -316,6 +320,7 @@ export default function CropCarePreview() {
                   </section>
                 </div>
               </div>
+              <PreviewPlanner locale={locale} fields={fields} selected={selected} tasks={tasks} setTasks={setTasks} />
             </>
           )}
           {view === "fields" && (
@@ -332,6 +337,7 @@ export default function CropCarePreview() {
                 <CircleHelp size={23} aria-hidden="true" />
                 <p>{t.fieldAvailability}</p>
               </div>
+              <PreviewJournal locale={locale} fields={fields} selected={selected} />
             </>
           )}
           {view === "concerns" && (

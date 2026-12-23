@@ -986,7 +986,7 @@ textarea {
 }
 .records-layout {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
   align-items: start;
   gap: 24px;
 }
@@ -1004,9 +1004,6 @@ textarea {
 }
 .account-main .timeline li {
   padding: 18px;
-}
-.guest-start {
-  margin-top: 22px;
 }
 .empty-records {
   color: var(--muted);
@@ -1262,14 +1259,6 @@ textarea {
   border: 0;
   margin: 0;
 }
-.records-layout {
-  align-items: start;
-}
-.records-layout > .today-workflow,
-.records-layout > .journal-panel,
-.records-layout > #daily-concerns {
-  grid-column: 1 / -1;
-}
 .records-layout .panel {
   min-width: 0;
 }
@@ -1395,8 +1384,7 @@ textarea {
 @media (min-width: 900px) {
   .daily-list {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 24px;
+    gap: 16px;
   }
   .daily-task {
     border: 1px solid #dce4dc;
@@ -1433,10 +1421,6 @@ textarea {
   min-height: 48px;
   padding: 12px 0;
   cursor: pointer;
-}
-
-.records-layout > .field-weather {
-  grid-column: 1 / -1;
 }
 
 .forecast-days {
@@ -1533,4 +1517,349 @@ textarea {
 
 .forecast-days strong {
   white-space: nowrap;
+}
+
+/* The entrance and field notebook share the same reading edges. */
+.account-shell > .topbar,
+.account-main {
+  max-width: 1184px;
+}
+.account-shell > .topbar {
+  min-height: 86px;
+}
+.account-shell .secondary-button,
+.account-shell .primary-button,
+.workspace-nav a {
+  gap: 9px;
+  line-height: 1.35;
+  text-decoration: none;
+  transition:
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+.account-shell svg {
+  flex: none;
+}
+.account-shell :is(input, select, summary, a, textarea):focus-visible {
+  outline: 3px solid #376d2d;
+  outline-offset: 3px;
+}
+.account-entry {
+  display: grid;
+  grid-template-columns: 1.04fr 1fr;
+  align-items: stretch;
+  border-radius: 32px;
+  background: var(--surface);
+  min-height: min(650px, 73vh);
+}
+.guest-onboarding {
+  align-self: center;
+  min-width: 0;
+  padding: 56px 8%;
+}
+.guest-onboarding h1 {
+  max-width: 12ch;
+  font-size: 4rem;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+html[lang="hi"] .guest-onboarding h1 {
+  font-size: 3.35rem;
+  line-height: 1.35;
+  letter-spacing: normal;
+}
+.guest-onboarding h1 span {
+  white-space: nowrap;
+}
+.entry-intro {
+  max-width: 36ch;
+  font-size: 1.2rem;
+  margin-top: 20px;
+  color: var(--muted);
+}
+.entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+.entry-actions > * {
+  min-height: 54px;
+}
+.entry-privacy {
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  max-width: 47ch;
+}
+.optional-signin {
+  margin-top: 26px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.optional-signin summary {
+  min-height: 48px;
+  padding-block: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.optional-signin .account-form {
+  margin-top: 8px;
+}
+.entry-landscape {
+  background: #dcebcf url("/field-landscape.svg") center / cover no-repeat;
+  border-radius: 0 32px 32px 0;
+}
+.account-main .offline-install {
+  padding-block: 18px;
+}
+.account-main .workspace-heading {
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+  background: var(--forest) url("/field-lines.svg") right center / auto 100%
+    no-repeat;
+  border-radius: 20px;
+  padding: 24px 28px;
+  color: white;
+}
+.workspace-heading .secondary-button {
+  color: var(--forest);
+  border-color: white;
+}
+.account-shell .workspace-heading a:focus-visible {
+  outline-color: var(--accent);
+}
+.workspace-heading > div {
+  min-width: 0;
+}
+.workspace-heading .planner-context {
+  color: var(--accent);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.account-main .workspace-nav a[href="#journal-title"] {
+  background: var(--forest);
+  color: white;
+  border-color: var(--forest);
+}
+.account-main .workspace-nav a[href="#journal-title"]:hover {
+  background: #3e5844;
+}
+.account-main .sync-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 14px;
+  padding: 6px 20px;
+  margin-bottom: 18px;
+}
+.sync-banner .storage-help {
+  margin: 0;
+  min-width: 0;
+}
+.sync-banner .storage-help[open],
+.sync-banner > p {
+  flex-basis: 100%;
+  padding-bottom: 14px;
+}
+.sync-banner .storage-help summary {
+  font-weight: 700;
+}
+.account-main .work-column,
+.account-main .context-column {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.account-main .panel {
+  border-radius: 20px;
+  padding: 26px;
+}
+.account-main h2 {
+  font-size: 1.375rem;
+  scroll-margin-top: 20px;
+}
+.records-layout.first-field {
+  grid-template-columns: 1fr;
+}
+.first-field .context-column > .panel {
+  padding: 40px;
+  background: #fff url("/field-landscape.svg") right center / 37% auto no-repeat;
+}
+.first-field .context-column > .panel > * {
+  max-width: 58%;
+}
+.field-create > summary[hidden] {
+  display: none;
+}
+.account-main .account-form,
+.account-main .account-form fieldset,
+.account-main .writing-actions > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.account-main .writing-actions {
+  flex-wrap: wrap;
+}
+.account-main .account-form {
+  margin-top: 16px;
+}
+.context-column .forecast-days {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+.context-column .forecast-days li {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+.context-column .forecast-days strong {
+  justify-self: end;
+}
+.context-column .forecast-days li span {
+  grid-column: 1 / -1;
+}
+.account-main :is(.daily-task, .timeline li, .account-access) {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.account-main .section-heading {
+  flex-wrap: wrap;
+}
+.account-main .timeline {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 1024px) {
+  .account-shell {
+    padding-inline: 24px;
+  }
+  .guest-onboarding {
+    padding: 40px 7%;
+  }
+  .guest-onboarding h1 {
+    font-size: 3.25rem;
+  }
+  .entry-actions > * {
+    width: 100%;
+  }
+  .account-main .panel {
+    padding: 20px;
+  }
+}
+@media (max-width: 880px) {
+  .account-main .records-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+@media (max-width: 760px) {
+  .account-shell {
+    padding-inline: 16px;
+  }
+  .account-shell > .topbar {
+    min-height: 74px;
+  }
+  .account-entry {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    border-radius: 22px;
+  }
+  .entry-landscape {
+    grid-row: 1;
+    height: min(30vh, 255px);
+    background-position: center 45%;
+    border-radius: 22px 22px 0 0;
+  }
+  .guest-onboarding {
+    padding: 24px;
+  }
+  .guest-onboarding h1,
+  html[lang="hi"] .guest-onboarding h1 {
+    font-size: 2.375rem;
+    max-width: none;
+  }
+  .entry-intro {
+    margin-top: 12px;
+    font-size: 1.0625rem;
+  }
+  .entry-actions {
+    margin-top: 22px;
+    gap: 10px;
+  }
+  .entry-privacy {
+    margin-top: 14px;
+  }
+  .optional-signin {
+    margin-top: 16px;
+    padding-top: 4px;
+  }
+  .workspace-heading .planner-context {
+    font-size: 1rem;
+  }
+  .account-main .workspace-heading {
+    padding: 18px;
+    flex-direction: row;
+  }
+  .account-main .workspace-heading .secondary-button {
+    min-height: 48px;
+    padding: 8px 14px;
+  }
+  .account-main .panel {
+    padding: 18px;
+  }
+  .account-main .first-field .panel {
+    background: white;
+  }
+  .first-field .context-column > .panel > * {
+    max-width: none;
+  }
+  .account-main .sync-banner {
+    padding: 8px 14px;
+    font-size: 0.9375rem;
+  }
+  .workspace-nav a {
+    gap: 6px;
+    font-size: 0.9375rem;
+  }
+}
+@media (max-width: 390px) {
+  .guest-onboarding {
+    padding: 20px;
+  }
+  .entry-landscape {
+    height: 185px;
+  }
+  .account-shell .brand {
+    gap: 6px;
+    font-size: 1.3125rem;
+  }
+  .account-shell .brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+  }
+  .account-shell .language-button {
+    padding-inline: 10px;
+    gap: 5px;
+  }
+  .account-main .workspace-nav a {
+    flex-direction: column;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .account-shell
+    :is(.primary-button, .secondary-button, .workspace-nav a):not(
+      :disabled
+    ):hover {
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-shell :is(.primary-button, .secondary-button, .workspace-nav a) {
+    transition: none;
+    transform: none !important;
+  }
 }

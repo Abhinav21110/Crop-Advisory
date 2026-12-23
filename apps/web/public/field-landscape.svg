@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 620" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <path id="bird" d="M0 0q10-3 17 6 3-10 17-12" fill="none" stroke="#284836" stroke-linecap="round" stroke-width="3"/>
+    <g id="tree">
+      <path d="M-2 4V-79" stroke="#213f30" stroke-width="6"/>
+      <path d="M-1-145C-18-133-37-28-1-26 30-26 18-129-1-145" fill="#21503c"/>
+      <path d="M-2-139Q-33-30-2-30" fill="#427147"/>
+    </g>
+    <g id="wheat" fill="currentColor">
+      <path d="M0 0Q-3-62 1-135" stroke="currentColor" stroke-width="3" fill="none"/>
+      <path d="M0-129Q-9-154 3-170 12-148 0-129M0-113Q-17-118-18-143-1-133 0-113M0-100Q18-107 21-134 3-125 0-100M0-89Q-19-99-21-121-3-113 0-89M0-75Q19-84 21-110 2-101 0-75M0-65Q-20-73-22-99-4-91 0-65M0-35Q13-65 41-70 16-47 0-35M0-21Q-28-29-39-61-14-48 0-21"/>
+    </g>
+  </defs>
+  <path fill="#dcebcf" d="M0 0h640v620H0z"/>
+  <circle fill="#ffcf60" cx="423" cy="167" r="102"/>
+  <g fill="#fcf9e8">
+    <path d="M-10 145q7-23 57-22c6-43 73-57 98-13 25-12 50-4 60 15 40 0 47 11 51 20z"/>
+    <path d="M455 197q21-14 49-12c8-28 44-31 57-17 22-46 75-44 99-16v45z"/>
+  </g>
+  <use href="#bird" x="227" y="74"/><use href="#bird" x="274" y="107"/><use href="#bird" x="190" y="95"/>
+  <path fill="#abc799" d="M0 209q83-32 179 3t168 12q158-44 293-6v132H0z"/>
+  <path fill="#7ca477" d="M0 277q115-63 247-29c135 38 215-26 393-3v135H0z"/>
+  <path fill="#4b7e58" d="M0 235q80-4 208 45t247 3q130-38 185-21v130H0z"/>
+  <path fill="#99bc56" d="M0 291q130-27 253 16c89-27 295-55 387-18v186H0z"/>
+  <use href="#tree" transform="translate(493 296) scale(.65)"/><use href="#tree" transform="translate(522 296) scale(.85)"/>
+  <use href="#tree" transform="translate(547 297) scale(.48)"/>
+  <path fill="#fff3cb" d="M360 288v-35l31-27 33 27v35z"/>
+  <path fill="#d6b985" d="M424 253h58v36h-58z"/>
+  <path fill="#bd5b32" d="M351 255l40-36h61l39 36h-67l-33-29-31 29z"/>
+  <path fill="#784534" d="M438 228v-18h11v26z"/>
+  <path fill="#294d37" d="M383 288v-24h16v24m36-27h12v13h-12zm22 0h12v13h-12zm-70-20h8v9h-8z"/>
+  <path fill="#e9c663" d="M0 313q245-2 410-20 103-10 230 19v108H0z"/>
+  <path fill="#376544" d="M0 269C120 271 352 347 640 416v119H0z"/>
+  <path fill="#bad962" d="M0 300Q432 332 640 522v98H0z"/>
+  <path fill="#e5ec8a" d="M0 312q284 25 518 178Q282 360 0 335zm0 40q225 13 460 158Q216 386 0 383zm0 52q174-6 401 129Q146 419 0 444z"/>
+  <path fill="#f5e0a1" d="M640 302Q278 332 232 620h408z"/>
+  <path fill="#669543" d="M640 309Q326 352 282 620h358z"/>
+  <g fill="#254f39">
+    <path d="M640 321Q356 389 309 620h51Q390 402 640 321m0 31Q417 413 391 620h62Q453 431 640 352m0 44Q489 452 489 620h63Q527 479 640 396m0 64Q567 504 588 620h52z"/>
+    <path d="M0 471q89-10 174 67t213 82H0z"/>
+  </g>
+  <g color="#173d30">
+    <use href="#wheat" transform="translate(93 566) rotate(-20) scale(1.5)"/>
+    <use href="#wheat" transform="translate(125 590) rotate(11) scale(1.3)"/>
+    <use href="#wheat" transform="translate(219 640) rotate(-4) scale(1.2)"/>
+    <path d="M0 488q121 46 235 132H0z"/>
+  </g>
+  <g color="#eac461">
+    <use href="#wheat" transform="translate(25 628) rotate(8) scale(1.15)"/>
+    <use href="#wheat" transform="translate(134 654) rotate(-18) scale(1.15)"/>
+    <use href="#wheat" transform="translate(178 647) rotate(13) scale(.78)"/>
+  </g>
+</svg>

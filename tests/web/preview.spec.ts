@@ -185,3 +185,36 @@ test("keyboard skip link, 48px targets and local fonts", async ({ page }) => {
   ).toBeTruthy();
   await fits(page);
 });
+
+test("sample planner changes stay in this tab and clear on reload", async ({
+  page,
+}) => {
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.method() !== "GET" &&
+      new URL(request.url()).pathname.startsWith("/api/")
+    ) {
+      writes.push(request.url());
+    }
+  });
+  await page.goto("/preview");
+  const planner = page.getByRole("region", {
+    name: "Sample follow-up planner",
+  });
+  await planner.getByLabel("Follow-up title").fill("Visit the canal");
+  await planner.getByLabel("Follow-up date").fill("2027-05-03");
+  await planner.getByRole("button", { name: "Add sample follow-up" }).click();
+  await expect(planner).toContainText("Visit the canal");
+  await page.getByRole("button", { name: "Fields", exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Entry type" })
+    .selectOption("checkup");
+  await expect(page.locator(".timeline li:visible")).toHaveCount(1);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await expect(planner).toContainText("Visit the canal");
+  await page.reload();
+  await expect(planner).toBeVisible();
+  await expect(planner).not.toContainText("Visit the canal");
+  expect(writes).toEqual([]);
+});
