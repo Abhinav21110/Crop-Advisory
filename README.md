@@ -1,57 +1,73 @@
 # CropCare
 
-CropCare is a field journal for recording visits, observations, concerns and follow-ups in English and Hindi. Start a workspace at `/` or explore the separate sample at `/preview`.
+CropCare is a bilingual field journal for growers. Record what changed on a visit, schedule the next check and find earlier notes in English or Hindi.
 
-![CropCare workspace showing follow-ups and a wheat season](docs/screenshots/notebook-workspace.png)
+[Open CropCare](https://crop-advisory.vercel.app/) · [Try the sample dashboard](https://crop-advisory.vercel.app/preview) · [View the guest workspace](docs/screenshots/guest-laptop.png)
+
+![CropCare sample dashboard with planned field visits, a wheat field, an open concern and sample weather](docs/screenshots/dashboard-laptop.png)
+
+The sample dashboard uses illustrative records and weather. Changes in the preview reset on reload. The [guest workspace screenshot](docs/screenshots/guest-laptop.png) shows a locally saved winter wheat season, a follow-up due today and an observation in progress. Both captures use fictional field records.
+
+## What you can do
+
+- **Plan visits.** Filter follow-ups by field and due date. Reschedule a visit, repeat it or record whether a concern looks better, unchanged or worse.
+- **Keep a field journal.** Save notes and photos, link concerns to visits and review previous seasons. Search by text, date or entry type and export matching records as a text-only CSV.
+- **Check the forecast.** Enter coordinates or use your device location to fill a draft. Review it before saving. The three-day Open-Meteo forecast identifies cached results when a refresh fails.
+- **Review wheat leaf symptoms.** The offline checklist gives possible matches or **Unsure**. Review the result before adding it to a note. It cannot diagnose disease or recommend treatment.
+- **Work offline.** After offline setup completes, reopen the workspace and record visits without a connection. Pending changes sync when connectivity returns. If a record changed in two places, compare the versions before choosing one.
 
 [Phone view](docs/screenshots/notebook-mobile.png) · [Hindi workspace](docs/screenshots/notebook-hindi.png) · [Design plan and browser checks](docs/FIELD_NOTEBOOK.md)
 
-## Start locally
+## Try the full workflow
 
-Requirements: Node.js 26, npm, Docker Engine with Compose, and Python 3 for legacy import tooling.
+Open the [workspace](https://crop-advisory.vercel.app/) and choose **Continue as guest** or sign in by email. Add a field and start a crop season. Save an observation, then use **Plan a follow-up** to schedule a return visit. Refresh the page to check the saved record.
+
+Guest access depends on browser data. Sign in and import guest records to keep them in your account. A local save can still be waiting to sync. Before switching accounts or clearing site data, sync pending changes or export a private backup under **Sync and device storage**. A journal CSV excludes photos and serves a different purpose from the pending-record backup.
+
+## Run locally
+
+Use Node.js 26, npm and Docker Engine with Compose. Legacy import tooling also requires Python 3.
 
 ```bash
 npm ci
 npm run dev:new
 ```
 
-Open [localhost:3000](http://localhost:3000). The runner creates local configuration from `.env.example`, starts the local services, applies database migrations and starts the Next.js workspace. Local sign-in emails are captured by Mailpit at [localhost:58025](http://localhost:58025). Press Ctrl+C to stop the web process; `npm run infra:down` stops containers and retains their volumes.
+Open [localhost:3000](http://localhost:3000). The runner prepares a local `.env`, starts Compose, generates the Prisma client, applies migrations and checks the services. Mailpit captures local sign-in emails at [localhost:58025](http://localhost:58025). Ctrl+C stops the web process. Run `npm run infra:down` to stop the containers while retaining their volumes.
 
-## Field workflow
+## Architecture
 
-Start as a guest or sign in by email. Add a field and crop season, record a visit with notes or a photo, then track concerns and follow-ups. Guest data stays associated with that browser until it is imported into an account. When signing in, use the offered guest import to move those records into the account.
+| Area | Implementation |
+| --- | --- |
+| Web app and API | Next.js, React and TypeScript in `apps/web` |
+| Shared contracts | Zod schemas and domain validation in `packages/domain` |
+| Data | PostgreSQL and Prisma, with schema and migrations in `prisma` |
+| Offline records | Dexie and IndexedDB, a service worker, queued writes and version-aware conflict resolution |
+| Photos | Private Vercel Blob storage when configured, or S3-compatible RustFS locally |
+| Authentication | Guest sessions, email codes through SMTP and explicit guest import |
 
-Records are saved in browser storage and can be reopened offline after the workspace has loaded once. Changes sync when the connection returns; if a record changed in two places, review the conflict and choose which version to keep. Browser data can be removed when site data is cleared, and pending changes have not reached the server yet. Export pending records from the account panel before switching accounts or clearing browser data. Photos and sync require connectivity.
+The older Vite and Python app remains available through `npm run dev:local` for legacy workflows. Read [migration and recovery](docs/operations/MIGRATION.md) before importing SQLite records.
 
-Filter follow-ups by due date and field. Search journal notes, narrow them by entry type or date, and download matching entries as CSV. The CSV contains text records only. Keep the file private.
+## Verify changes
 
-Enter coordinates manually or grant location permission to fill a draft. Review the coordinates before saving. The field location uses confirmed coordinates and time zone for a three-day Open-Meteo forecast. A cached forecast can be shown when a request fails. The offline wheat leaf checklist reports possible matches or **Unsure**; review it before adding it to an observation. It is not a diagnosis or treatment recommendation.
-
-## Project map
-
-- `apps/web` is the Next.js workspace, account flows and API.
-- `packages/domain` holds shared validation and data contracts.
-- `prisma` contains the database schema, migrations and local seed.
-- The browser uses Dexie for owner-scoped records and queued changes. Sync checks versions and offers conflict choices.
-- Hosted photos use private Vercel Blob storage; local development uses S3-compatible RustFS. Mailpit captures local sign-in messages.
-- The older Vite and Python app remains available separately through `npm run dev:local` for legacy records and recovery workflows.
-
-## Checks
-
-The CI workflow runs checks for the legacy frontend and Python backend, then separately prepares local infrastructure and checks the Next.js foundation, domain package, integration flows and bilingual browser workflow. To run the Next.js checks locally, prepare `.env` from `.env.example`, start infrastructure and generate the Prisma client first:
+After the first local setup, stop the web process and keep the local services running. Use a local test database for integration and browser checks.
 
 ```bash
 npm run infra:up
 npm run prisma:generate
+npm run db:migrate
+npm run infra:check
 npm run check:domain
 npm run check:web
-npm run infra:check
 npm run test:integration
-python3 scripts/test_read_legacy.py
 npx playwright install chromium
-npm run test:e2e:web
+CI=1 npm run test:e2e:web
 ```
 
-For production-mode offline checks, stop the development server, then run `npm run build:web` and `npm run start:web`.
+`check:web` runs lint, type checking, unit tests and a production build. The Playwright command above uses that build on port 3000 and covers 320px, 390px, 768px and 1440px viewports. To inspect offline behavior manually, run `npm run start:web` after the build. Legacy checks use `npm run check` and `python3 scripts/test_read_legacy.py`.
 
-See [migration and recovery](docs/operations/MIGRATION.md) before importing SQLite records with the legacy tooling.
+## Deployment
+
+The Next.js project uses `apps/web` as its Vercel root. [Its build configuration](apps/web/vercel.json) generates Prisma from the repository root before building the app. The repository-level Vite build belongs to the legacy project.
+
+Configure PostgreSQL, an authentication secret, SMTP delivery and private media storage in the hosting environment. The media adapter selects private Vercel Blob when `BLOB_STORE_ID` is present. Apply database migrations separately to the intended database before serving schema changes. Keep local development credentials out of production.
